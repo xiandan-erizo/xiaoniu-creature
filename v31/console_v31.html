@@ -1,0 +1,4110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>小牛生态瓶 · 观察室</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --panel: #161b24;
+    --card: #1c222e;
+    --border: #2a3242;
+    --text: #edf2f7;
+    --sub: #b6c2d3;
+    --muted: #7f8da3;
+    --accent: #5aa9ff;
+    --green: #4ade80;
+    --amber: #f5b942;
+    --purple: #b794f4;
+    --red: #f87171;
+    /* Terrarium warm lamp palette */
+    --t-bg: #171310;
+    --t-panel: rgba(31, 25, 20, 0.88);
+    --t-card: rgba(42, 34, 27, 0.9);
+    --t-border: #3d3126;
+    --t-text: #f6efe4;
+    --t-sub: #d3c4b0;
+    --t-muted: #9c8b76;
+    --t-sage: #8fd19e;
+    --t-honey: #f3ba63;
+    --t-rose: #f29d8d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Helvetica Neue", sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background .35s ease, color .25s ease;
+  }
+  body.terrarium-mode {
+    background: radial-gradient(circle at 32% 30%, #2a2119 0%, #191410 55%, #110d0a 100%);
+    color: var(--t-text);
+  }
+  body.terrarium-mode.tod-day {
+    background: radial-gradient(circle at 32% 24%, #31372c 0%, #1f241d 55%, #151914 100%);
+  }
+  body.terrarium-mode.tod-dusk {
+    background: radial-gradient(circle at 32% 28%, #34241b 0%, #1f1713 55%, #130e0b 100%);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    z-index: 20;
+    transition: background .3s, border-color .3s;
+  }
+  body.terrarium-mode header {
+    background: rgba(27, 21, 17, 0.92);
+    border-bottom-color: var(--t-border);
+    backdrop-filter: blur(10px);
+  }
+  .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.paused { background: var(--amber); box-shadow: none; }
+  .status-txt { font-size: 13px; color: var(--sub); }
+  body.terrarium-mode .status-txt { color: var(--t-sub); }
+  .spacer { flex: 1; }
+  .seg { display: inline-flex; background: #0d1117; border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
+  body.terrarium-mode .seg { background: rgba(18, 14, 11, 0.85); border-color: var(--t-border); }
+  .seg button {
+    border: none; background: transparent; color: var(--sub);
+    padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: .18s;
+    white-space: nowrap;
+  }
+  body.terrarium-mode .seg button { color: var(--t-muted); }
+  .seg button.active { background: #243b5e; color: #fff; font-weight: 600; }
+  body.terrarium-mode .seg button.active {
+    background: linear-gradient(135deg, #4b694f, #39523e);
+    color: #f7f3e8;
+    box-shadow: 0 1px 6px rgba(143, 209, 158, 0.22);
+  }
+  .btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: .15s;
+  }
+  body.terrarium-mode .btn {
+    background: var(--t-card); border-color: var(--t-border); color: var(--t-text);
+  }
+  .btn:hover { border-color: var(--accent); }
+  body.terrarium-mode .btn:hover { border-color: var(--t-honey); }
+  .btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #1d4ed8; }
+  body.terrarium-mode .btn.primary {
+    background: linear-gradient(135deg, #c9863b, #a86827);
+    border-color: #e2a458;
+    color: #fffaf0;
+  }
+  body.terrarium-mode .btn.primary:hover { filter: brightness(1.08); }
+  .pill {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: #0d1117; border: 1px solid var(--border); color: var(--sub);
+  }
+  body.terrarium-mode .pill {
+    background: rgba(20, 16, 12, 0.8); border-color: var(--t-border); color: var(--t-sub);
+  }
+
+  /* ==================== TERRARIUM VIEW ==================== */
+  #terrariumView {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.52fr) minmax(330px, 0.92fr);
+    gap: 14px;
+    padding: 12px 18px 14px;
+  }
+  @media (max-width: 1020px) {
+    #terrariumView {
+      grid-template-columns: 1fr;
+      overflow-y: auto;
+    }
+  }
+
+  .jar-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-radius: 20px;
+    border: 1px solid var(--t-border);
+    background: radial-gradient(circle at 50% 38%, rgba(255, 214, 150, 0.08) 0%, rgba(24, 19, 15, 0.72) 72%);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 198, 0.06), 0 18px 42px rgba(0, 0, 0, 0.35);
+  }
+  .jar-top-bar {
+    position: absolute;
+    top: 12px; left: 14px; right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 8;
+    pointer-events: none;
+  }
+  .jar-top-bar > * { pointer-events: auto; }
+  .jar-badge {
+    font-size: 12px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(26, 20, 16, 0.76);
+    border: 1px solid rgba(227, 195, 149, 0.22);
+    color: var(--t-text);
+    backdrop-filter: blur(8px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 340px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .jar-badge.goal { color: #b7ebc3; border-color: rgba(143, 209, 158, 0.35); }
+  .jar-badge.love { color: #ffd49c; border-color: rgba(243, 186, 99, 0.35); }
+  .jar-badge.prairie { color: #d9f99d; border-color: rgba(163, 230, 53, 0.46); background: rgba(24, 35, 19, 0.84); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .jar-badge.prairie.arrived { color: #fef08a; border-color: rgba(250, 204, 21, 0.82); background: rgba(62, 46, 12, 0.9); }
+  .prairie-clock { font-size: 20px; font-weight: 800; color: #d9f99d; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .prairie-clock.arrived { color: #fde047; }
+  .jar-badge.vital-thriving { color: #a7f3d0; border-color: rgba(74, 222, 128, 0.42); }
+  .jar-badge.vital-hungry { color: #fde68a; border-color: rgba(245, 185, 66, 0.55); background: rgba(62, 42, 14, 0.85); }
+  .jar-badge.vital-critical { color: #fecaca; border-color: rgba(248, 113, 113, 0.72); background: rgba(76, 20, 20, 0.9); animation: pulseWarn 1.4s infinite; }
+  .jar-badge.vital-blackout { color: #e9d5ff; border-color: rgba(168, 85, 247, 0.7); background: rgba(46, 16, 75, 0.9); }
+  @keyframes pulseWarn { 0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.35)} 50%{box-shadow:0 0 12px 2px rgba(248,113,113,.55)} }
+  .self-card { background: rgba(24, 19, 15, 0.74); border: 1px solid rgba(232, 197, 148, 0.18); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .self-card h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--t-honey); display: flex; justify-content: space-between; align-items: center; }
+  .vital-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; color: var(--t-sub); }
+  .vital-track { flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 240, 218, 0.12); overflow: hidden; }
+  .vital-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+  .ledger-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 3px 0; border-bottom: 1px dashed rgba(232,197,148,.12); color: var(--t-sub); }
+  .ledger-row:last-child { border-bottom: none; }
+  .jar-badge.clickable { cursor: pointer; transition: .15s; }
+  .jar-badge.clickable:hover { border-color: var(--t-honey); background: rgba(45, 35, 26, 0.9); }
+
+  .tod-group {
+    display: inline-flex;
+    background: rgba(22, 17, 13, 0.78);
+    border: 1px solid rgba(227, 195, 149, 0.2);
+    border-radius: 999px;
+    padding: 2px;
+    backdrop-filter: blur(8px);
+  }
+  .tod-group button {
+    border: none; background: transparent; color: var(--t-muted);
+    padding: 3px 8px; border-radius: 999px; cursor: pointer; font-size: 12px; transition: .15s;
+  }
+  .tod-group button.active {
+    background: rgba(243, 186, 99, 0.24);
+    color: #fff3dc;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    overflow: hidden;
+    user-select: none;
+  }
+  #jarCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  /* Crisp floating thought / speech bubble above calf */
+  #cowBubble {
+    position: absolute;
+    z-index: 6;
+    max-width: min(330px, 68%);
+    padding: 8px 13px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    transition: left 0.25s ease-out, top 0.25s ease-out, opacity 0.25s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+  }
+  #cowBubble.thought-mode {
+    background: rgba(255, 249, 236, 0.92);
+    color: #3a2d22;
+    border: 1.5px dashed rgba(154, 118, 76, 0.55);
+  }
+  #cowBubble.speech-mode {
+    background: linear-gradient(135deg, rgba(255, 242, 210, 0.97), rgba(255, 229, 178, 0.96));
+    color: #352315;
+    border: 1.5px solid #df9b43;
+  }
+  #cowBubble .cb-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    opacity: 0.72;
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #cowBubble .cb-txt {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  #cowBubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    transform: translateX(-50%) rotate(45deg);
+    background: inherit;
+    border-right: inherit;
+    border-bottom: inherit;
+    border-top: none;
+    border-left: none;
+  }
+
+  #jarTip {
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+    background: rgba(26, 20, 15, 0.92);
+    color: #f9eedc;
+    border: 1px solid rgba(243, 186, 99, 0.4);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -130%);
+    transition: opacity .15s;
+  }
+  #jarToast {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 9;
+    background: rgba(34, 26, 20, 0.9);
+    border: 1px solid rgba(243, 186, 99, 0.42);
+    color: #fcecd5;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .28s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  #jarToast.show { opacity: 1; }
+
+  /* Desk bottom shelf inside stage */
+  .desk-shelf {
+    background: linear-gradient(180deg, rgba(40, 30, 22, 0.96), rgba(29, 22, 16, 0.98));
+    border-top: 1px solid rgba(227, 195, 149, 0.16);
+    padding: 10px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .desk-drives {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--t-sub);
+  }
+  .desk-act {
+    font-weight: 600;
+    color: var(--t-honey);
+    margin-right: 4px;
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini-bar-wrap { display: inline-flex; align-items: center; gap: 5px; }
+  .mini-bar { width: 46px; height: 5px; border-radius: 999px; background: rgba(255, 240, 218, 0.12); overflow: hidden; }
+  .mini-bar > div { height: 100%; border-radius: 999px; transition: width .35s; }
+
+  .fruit-tray {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tray-label {
+    font-size: 12px;
+    color: var(--t-muted);
+    margin-right: 2px;
+    white-space: nowrap;
+  }
+  .fruit-btn {
+    background: rgba(58, 45, 34, 0.82);
+    border: 1px solid rgba(232, 197, 148, 0.24);
+    color: #f6ead8;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s, background .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fruit-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--t-honey);
+    background: rgba(84, 62, 42, 0.94);
+  }
+  .fruit-btn:active { transform: scale(0.95); }
+  .custom-fruit-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+  }
+  .custom-fruit-form input {
+    width: 170px;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: rgba(20, 15, 11, 0.85);
+    border: 1px solid rgba(232, 197, 148, 0.24);
+    color: var(--t-text);
+  }
+  .custom-fruit-form input:focus { border-color: var(--t-honey); }
+  .custom-fruit-form button {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+  }
+
+  /* Right Cozy Window-Side Panel */
+  .jar-side {
+    background: var(--t-panel);
+    border: 1px solid var(--t-border);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  }
+  .jar-side .panel-h {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--t-border);
+  }
+  .jar-side .panel-title { color: var(--t-text); font-size: 14.5px; }
+  .jar-side .panel-sub { color: var(--t-muted); }
+  .jar-side .msg-wrap.hose .bubble {
+    background: linear-gradient(135deg, #c68239, #a56424);
+    color: #fffaf2;
+  }
+  .jar-side .msg-wrap.creature .bubble {
+    background: rgba(48, 39, 31, 0.92);
+    border: 1px solid rgba(232, 197, 148, 0.18);
+    color: var(--t-text);
+  }
+  .jar-side .msg-meta { color: var(--t-muted); }
+  .jar-side .chat-form {
+    background: rgba(22, 17, 13, 0.72);
+    border-top-color: var(--t-border);
+  }
+  .jar-side input {
+    background: rgba(16, 12, 9, 0.9);
+    border-color: var(--t-border);
+    color: var(--t-text);
+  }
+  .jar-side input:focus { border-color: var(--t-honey); }
+  .jar-side .chip {
+    background: rgba(46, 37, 29, 0.85);
+    border-color: var(--t-border);
+    color: var(--t-sub);
+  }
+  .jar-side .chip:hover { border-color: var(--t-honey); color: #fff7eb; }
+  .jar-side .typing { color: var(--t-honey); }
+
+  .journal-section { margin-bottom: 14px; }
+  .journal-h {
+    font-size: 12px; font-weight: 700; color: var(--t-honey);
+    margin-bottom: 6px; letter-spacing: 0.3px;
+  }
+  .goal-stamp {
+    background: rgba(45, 36, 28, 0.85);
+    border: 1px solid rgba(143, 209, 158, 0.25);
+    border-radius: 12px;
+    padding: 8px 11px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    color: var(--t-text);
+  }
+  .goal-stamp.done {
+    border-color: rgba(243, 186, 99, 0.26);
+    opacity: 0.82;
+  }
+  .journal-step {
+    background: rgba(38, 30, 24, 0.82);
+    border: 1px solid rgba(232, 197, 148, 0.12);
+    border-radius: 11px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+  }
+  .journal-step .jm { color: #f9efdf; margin: 4px 0; }
+  .journal-step .ja { color: var(--t-muted); font-size: 11.5px; }
+
+  /* ==================== ORIGINAL CONSOLE / ARENA VIEW ==================== */
+  #consoleView {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .mood-bar {
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    padding: 10px 18px; background: #121720; border-bottom: 1px solid var(--border);
+  }
+  .mood-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .mood-meter { width: 72px; height: 6px; background: #242c3b; border-radius: 999px; overflow: hidden; }
+  .mood-fill { height: 100%; border-radius: 999px; transition: width .3s; }
+  .mood-goal {
+    margin-left: auto; font-size: 13px; color: var(--green);
+    background: #13251d; border: 1px solid #1f4534; padding: 3px 10px; border-radius: 999px;
+    max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mood-goal.empty { color: var(--muted); background: #161b24; border-color: var(--border); }
+
+  main {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    gap: 14px; padding: 14px 18px;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .panel-h {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .panel-title { font-weight: 700; font-size: 15px; }
+  .panel-sub { font-size: 12px; color: var(--muted); }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .card-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px; font-size: 12px; color: var(--muted);
+  }
+  .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tag.self { background: #143026; color: var(--green); }
+  .tag.teacher { background: #2a1f42; color: var(--purple); }
+  .tag.fallback { background: #332712; color: var(--amber); }
+  .tag.say { background: #173052; color: var(--accent); }
+
+  .thought {
+    font-size: 15px; line-height: 1.65; color: #f8fafc;
+    background: #131822; border-left: 3px solid var(--accent);
+    padding: 9px 12px; border-radius: 0 10px 10px 0; margin-bottom: 9px;
+  }
+  .action-line {
+    font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .action-cmd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    color: var(--muted); background: #11151d; padding: 1px 6px; border-radius: 5px;
+  }
+  details.res { margin-top: 8px; }
+  details.res summary {
+    cursor: pointer; font-size: 12px; color: var(--muted); user-select: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  details.res pre {
+    margin: 6px 0 0; padding: 8px 10px; background: #0d1117; border-radius: 8px;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--sub);
+    white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow-y: auto;
+  }
+
+  .notebook {
+    border-top: 1px solid var(--border); padding: 10px 16px; background: #121720;
+    font-size: 12.5px; color: var(--sub); max-height: 130px; overflow-y: auto;
+  }
+  .notebook summary { cursor: pointer; font-weight: 600; color: var(--text); }
+  .notebook pre { margin: 6px 0 0; white-space: pre-wrap; font-family: inherit; color: var(--sub); }
+
+  .cow-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .cow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .cow-name { font-weight: 700; font-size: 14.5px; }
+  .cow-moods { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .cow-goal { font-size: 12.5px; color: var(--green); margin-bottom: 8px; }
+  .mini-step { padding-top: 8px; margin-top: 8px; border-top: 1px dashed var(--border); }
+
+  .chat-empty {
+    text-align: center; color: var(--muted); padding: 40px 20px; font-size: 13.5px; line-height: 1.8;
+  }
+  .msg-wrap { display: flex; flex-direction: column; margin-bottom: 12px; }
+  .msg-wrap.hose { align-items: flex-end; }
+  .msg-wrap.creature { align-items: flex-start; }
+  .msg-meta { font-size: 11px; color: var(--muted); margin: 0 4px 4px; }
+  .bubble {
+    max-width: 88%; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.6;
+    word-break: break-word;
+  }
+  .msg-wrap.hose .bubble { background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+  .msg-wrap.creature .bubble { background: var(--card); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+
+  .typing {
+    padding: 0 16px 6px; font-size: 12px; color: var(--accent); min-height: 20px;
+  }
+  .quick-bar {
+    display: flex; gap: 6px; padding: 0 14px 8px; flex-wrap: wrap;
+  }
+  .chip {
+    background: #121720; border: 1px solid var(--border); color: var(--sub);
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: #fff; }
+  .chat-form {
+    display: flex; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--border); background: #121720;
+  }
+  input, select {
+    background: #0d1117; border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 10px; font-size: 13.5px; outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input { flex: 1; }
+
+  /* Drawers & Gallery Modal */
+  .drawer-mask, .modal-mask {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .66); z-index: 60;
+    backdrop-filter: blur(4px);
+  }
+  .drawer-mask.open { display: flex; justify-content: flex-end; }
+  .drawer {
+    width: min(640px, 95vw); height: 100%; background: var(--panel);
+    border-left: 1px solid var(--border); padding: 18px; overflow-y: auto; color: var(--text);
+  }
+  .drawer h3 { margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; }
+  .ok { color: var(--green); } .bad { color: var(--red); }
+
+  .modal-mask.open { display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .gallery-modal {
+    width: min(1060px, 95vw);
+    height: min(82vh, 760px);
+    background: #1d1712;
+    border: 1px solid #4a3a2b;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--t-text);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+  .gallery-head {
+    padding: 13px 18px;
+    border-bottom: 1px solid #3a2e23;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .gallery-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+  }
+  @media (max-width: 780px) { .gallery-body { grid-template-columns: 1fr; } }
+  .gallery-list {
+    border-right: 1px solid #3a2e23;
+    overflow-y: auto;
+    padding: 10px;
+    background: rgba(18, 14, 10, 0.55);
+  }
+  .g-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-bottom: 6px;
+    border: 1px solid transparent;
+    transition: .15s;
+  }
+  .g-item:hover { background: rgba(243, 186, 99, 0.08); }
+  .g-item.active { background: rgba(243, 186, 99, 0.16); border-color: rgba(243, 186, 99, 0.4); }
+  .g-thumb {
+    width: 44px; height: 34px; border-radius: 6px; object-fit: cover;
+    background: #2c241d; border: 1px solid #493b2e; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .g-meta { min-width: 0; flex: 1; }
+  .g-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-sub { font-size: 11px; color: var(--t-muted); }
+  .gallery-preview {
+    padding: 16px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .gallery-preview img {
+    max-width: 100%;
+    max-height: 62vh;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  }
+  .gallery-preview pre {
+    width: 100%;
+    margin: 0;
+    padding: 14px;
+    border-radius: 12px;
+    background: #120e0b;
+    border: 1px solid #352a20;
+    color: #efe2cf;
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: auto;
+  }
+  .login-card {
+    width: min(400px, 92vw);
+    background: #1b1510;
+    border: 1px solid #4a3a2b;
+    border-radius: 18px;
+    padding: 20px 22px;
+    color: var(--t-text);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .login-card h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .login-card p { margin: 0 0 14px; font-size: 12.5px; color: var(--t-sub); line-height: 1.5; }
+  .login-card input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #4a3a2b;
+    background: #120e0b;
+    color: var(--t-text);
+    font-size: 14px;
+    outline: none;
+  }
+  .login-card input:focus { border-color: var(--t-honey); }
+  .login-err { min-height: 20px; margin-top: 8px; font-size: 12.5px; color: #f87171; }
+  .login-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .btn.auth-locked { border-color: rgba(243, 186, 99, 0.45); color: #ffd49c; }
+  .btn.auth-unlocked { border-color: rgba(74, 222, 128, 0.45); color: #86efac; }
+  .btn.mon-btn { border-color: rgba(96, 165, 250, 0.42); color: #bae6fd; font-variant-numeric: tabular-nums; }
+  .btn.mon-btn.hot { border-color: rgba(168, 85, 247, 0.72); color: #e9d5ff; background: rgba(88, 28, 135, 0.28); }
+  body.viewer-mode .owner-only { opacity: 0.72; }
+  .fruit-presets { display: contents; }
+
+  /* ==================== LIVE MONITOR & LOGS MODAL ==================== */
+  .monitor-modal {
+    width: min(1040px, 95vw);
+    height: min(760px, 88vh);
+    background: #131118;
+    border: 1px solid #3c3450;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+    color: #e8e6f0;
+  }
+  .mon-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #2b2638;
+    background: linear-gradient(90deg, rgba(46, 16, 101, 0.38), rgba(19, 17, 24, 0.95));
+    flex-shrink: 0;
+  }
+  .mon-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #242030;
+    background: #17141f;
+    flex-shrink: 0;
+  }
+  .mon-card {
+    background: rgba(11, 10, 16, 0.78);
+    border: 1px solid #2d2840;
+    border-radius: 12px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .mon-card-label {
+    font-size: 11px;
+    color: #9ca3af;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .mon-card-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f3f4f6;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mon-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .mon-bar > div {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.45s ease;
+  }
+  .mon-card-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mon-evo-box {
+    padding: 10px 16px;
+    border-bottom: 1px solid #242030;
+    background: #14111d;
+    flex-shrink: 0;
+  }
+  .mon-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 6px;
+    scrollbar-width: none;
+  }
+  .mon-stepper::-webkit-scrollbar { display: none; }
+  .mon-step {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid #2e2940;
+    color: #8b8aa0;
+    background: rgba(255, 255, 255, 0.02);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mon-step.done {
+    border-color: rgba(74, 222, 128, 0.4);
+    color: #86efac;
+    background: rgba(22, 101, 52, 0.22);
+  }
+  .mon-step.active {
+    border-color: rgba(192, 132, 252, 0.85);
+    color: #f5d0fe;
+    background: rgba(126, 34, 206, 0.36);
+    font-weight: 600;
+  }
+  .mon-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #242030;
+    background: #17141f;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .mon-log {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 16px;
+    background: #0b0a10;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #d8dee9;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ml-line { padding: 1px 0; }
+  .ml-stage { color: #d8b4fe; font-weight: 600; }
+  .ml-train { color: #67e8f9; }
+  .ml-ok { color: #86efac; font-weight: 600; }
+  .ml-err { color: #fca5a5; }
+  .ml-muted { color: #6b7280; }
+
+  /* ==================== MOBILE / TOUCH RESPONSIVE ==================== */
+  @media (hover: none) {
+    #jarTip { display: none !important; }
+  }
+  @media (max-width: 768px) {
+    body {
+      height: auto;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      padding: 8px 10px;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+    }
+    .brand { font-size: 14.5px; gap: 6px; }
+    .status-txt {
+      font-size: 11.5px;
+      max-width: 52vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    header .spacer { display: none; }
+    #dshPill, #webPill { display: none !important; }
+    header .btn, header .pill {
+      padding: 5px 9px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    header .seg { max-width: 100%; overflow-x: auto; }
+    header .seg button { padding: 5px 9px; font-size: 12px; }
+    #evoBanner { padding: 8px 10px; font-size: 12px; flex-wrap: wrap; }
+
+    #terrariumView {
+      display: flex;
+      flex-direction: column;
+      flex: none;
+      padding: 8px 10px 14px;
+      gap: 10px;
+      overflow: visible;
+    }
+    .jar-stage { border-radius: 16px; flex: none; }
+    .jar-top-bar {
+      top: 8px; left: 8px; right: 8px;
+      gap: 5px;
+    }
+    .jar-badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      gap: 4px;
+      max-width: 44vw;
+    }
+    #jarGoalBadge, #soundBtn { display: none; }
+    .tod-group button { padding: 2px 6px; font-size: 11px; }
+    .canvas-wrap {
+      flex: none;
+      height: clamp(275px, 74vw, 360px);
+      min-height: 275px;
+    }
+    #jarCanvas { touch-action: manipulation; }
+    #cowBubble {
+      max-width: 84%;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.42;
+      border-radius: 13px;
+    }
+    #cowBubble .cb-tag { font-size: 10px; }
+    #jarToast {
+      font-size: 11.5px;
+      padding: 5px 11px;
+      max-width: 90%;
+      text-align: center;
+      bottom: 8px;
+    }
+
+    .desk-shelf { padding: 8px 10px 10px; gap: 7px; }
+    .desk-drives { gap: 8px; font-size: 11.5px; }
+    .desk-act { max-width: 100%; width: 100%; font-size: 12px; }
+    .mini-bar { width: 34px; }
+
+    .fruit-tray {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .tray-label { display: none; }
+    .fruit-presets {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .fruit-presets::-webkit-scrollbar { display: none; }
+    .fruit-btn {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      font-size: 12px;
+      touch-action: manipulation;
+    }
+    .custom-fruit-form {
+      margin-left: 0;
+      width: 100%;
+    }
+    .custom-fruit-form input {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      padding: 7px 11px;
+    }
+    .custom-fruit-form button {
+      padding: 7px 12px;
+      white-space: nowrap;
+    }
+
+    .jar-side {
+      border-radius: 16px;
+      height: 68dvh;
+      min-height: 430px;
+      max-height: 640px;
+      flex: none;
+    }
+    .jar-side .panel-h {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+    .jar-side .panel-h .seg {
+      width: 100%;
+      display: flex;
+    }
+    .jar-side .panel-h .seg button {
+      flex: 1;
+      padding: 6px 4px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .scroll { padding: 10px 12px; -webkit-overflow-scrolling: touch; }
+    .bubble { max-width: 90%; font-size: 14px; padding: 8px 12px; }
+    .quick-bar {
+      padding: 0 10px 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .quick-bar::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; padding: 5px 10px; font-size: 12px; }
+    .chat-form { padding: 8px 10px 10px; gap: 6px; }
+    /* Prevent iOS Safari auto-zoom on focused inputs */
+    input, select { font-size: 16px !important; }
+
+    /* Log Console & Arena view on mobile */
+    #consoleView { flex: none; overflow: visible; }
+    .mood-bar {
+      padding: 8px 10px;
+      gap: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mood-bar::-webkit-scrollbar { display: none; }
+    .mood-item, .mood-goal { flex-shrink: 0; font-size: 12px; }
+    #consoleView main {
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 14px;
+      gap: 10px;
+    }
+    #consoleView .panel {
+      height: 62dvh;
+      min-height: 380px;
+      max-height: 580px;
+    }
+    #consoleView .panel-h { flex-wrap: wrap; padding: 10px 12px; }
+
+    /* Modals & Drawers on mobile */
+    .drawer { width: 100vw; padding: 14px; }
+    .drawer table { display: block; overflow-x: auto; white-space: nowrap; }
+    .modal-mask.open { padding: 8px; }
+    .gallery-modal { width: 96vw; height: 88dvh; border-radius: 16px; }
+    .gallery-head { padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
+    .gallery-body { display: flex; flex-direction: column; }
+    .gallery-list {
+      border-right: none;
+      border-bottom: 1px solid #3a2e23;
+      display: flex;
+      flex-direction: row;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 8px;
+      flex-shrink: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .g-item { flex-shrink: 0; width: 170px; margin-bottom: 0; padding: 6px 8px; }
+    .gallery-preview { flex: 1; padding: 10px; }
+    .gallery-preview img { max-height: 52dvh; }
+    .monitor-modal { width: 96vw; height: 90dvh; border-radius: 16px; }
+    .mon-head { padding: 10px 12px; flex-wrap: wrap; }
+    .mon-metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px 12px; }
+    .mon-card { padding: 7px 9px; }
+    .mon-card-val { font-size: 14px; }
+    .mon-evo-box { padding: 8px 12px; }
+    .mon-toolbar { padding: 7px 12px; }
+    .mon-log { padding: 10px 12px; font-size: 11px; line-height: 1.55; }
+    .login-card { width: 94vw; padding: 18px 16px; }
+  }
+</style>
+</head>
+<body class="terrarium-mode">
+
+<header>
+  <div class="brand">
+    <span class="dot" id="dot"></span>
+    <span id="brandTitle">🌿 小牛生态瓶</span>
+  </div>
+  <span class="status-txt" id="statusTxt">连接中...</span>
+
+  <div class="spacer"></div>
+
+  <div class="seg">
+    <button id="bTerrarium" class="active" onclick="setView('terrarium')">🌿 生态瓶</button>
+    <button id="bConsole" onclick="setView('console')">📋 日志观察室</button>
+  </div>
+  <button class="btn owner-only" id="bPause" onclick="togglePause()">暂停</button>
+  <button class="btn owner-only" id="bEvolve" style="border-color:#8b5cf6;color:#d8b4fe" onclick="triggerEvolve()">🧬 自我进化</button>
+  <span class="pill" id="genPill">第 0 代</span>
+  <span class="pill" id="dshPill">dsh: -</span>
+  <span class="pill" id="webPill">联网: -</span>
+  <button class="btn mon-btn" id="bMonitor" onclick="openMonitor()" title="查看实时 GPU 算力、训练进度与运行日志">🖥️ 监控</button>
+  <button class="btn" onclick="openDrawer(true)">工程详情</button>
+  <button class="btn auth-locked" id="bAuth" onclick="onAuthBtn()">👀 围观 · 🔑 屋主登录</button>
+</header>
+
+<div id="evoBanner" style="display:none;padding:9px 18px;background:linear-gradient(90deg,#2e1065,#1e1b4b);border-bottom:1px solid #6d28d9;color:#ede9fe;font-size:13.5px;align-items:center;gap:10px"></div>
+
+<!-- ==================== 1. WARM HAND-CRAFTED GLASS TERRARIUM VIEW ==================== -->
+<section id="terrariumView">
+  <div class="jar-stage">
+    <div class="jar-top-bar">
+      <div class="jar-badge vital-thriving clickable" id="jarVitalBadge" onclick="setJarTab('self')" title="点击查看生存体征与自我认知">⚡ 体力 --%</div>
+      <div class="jar-badge prairie clickable" id="jarPrairieBadge" style="display:none" onclick="setJarTab('self')" title="离开生态瓶、前往草原的倒计时 · 点击查看详情">🌾 距草原 --</div>
+      <button class="jar-badge clickable owner-only" id="feedBtn" onclick="feedCreature()" title="给小牛投喂高能营养块（+28 体力，饿晕时可立即唤醒）">🍞 投喂</button>
+      <div class="jar-badge goal" id="jarGoalBadge">🎯 随兴探索中</div>
+      <div class="jar-badge love" id="jarLoveBadge">💛 亲密度 0</div>
+      <div class="spacer"></div>
+      <div class="tod-group" title="切换生态瓶氛围光影">
+        <button id="todDay" onclick="setTod('day')">☀️</button>
+        <button id="todDusk" onclick="setTod('dusk')">🌅</button>
+        <button id="todNight" onclick="setTod('night')">🌙</button>
+      </div>
+      <button class="jar-badge clickable" id="soundBtn" onclick="toggleSound()">🔔 音效</button>
+      <button class="jar-badge clickable" id="galleryBtn" onclick="openGallery()">🖼️ 画廊 (0)</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="jarCanvas"></canvas>
+      <div id="cowBubble" class="thought-mode" style="opacity:0;left:50%;top:35%">
+        <div class="cb-tag" id="cbTag">💭 内心戏</div>
+        <div class="cb-txt" id="cbTxt">……</div>
+      </div>
+      <div id="jarTip"></div>
+      <div id="jarToast"></div>
+    </div>
+
+    <div class="desk-shelf">
+      <div class="desk-drives" id="deskDrives">
+        <span class="desk-act" id="deskAct">🌱 正在玻璃瓶里打量世界…</span>
+      </div>
+      <div class="fruit-tray">
+        <span class="tray-label">🍎 投喂灵感果：</span>
+        <div class="fruit-presets">
+          <button class="fruit-btn" onclick="dropFruit('🌌','宇宙暗能量','去聊聊宇宙膨胀、暗能量或韦伯望远镜最近有什么有意思的发现吧')">🌌 宇宙</button>
+          <button class="fruit-btn" onclick="dropFruit('📜','古代奇史','去挖一挖历史上鲜为人知的古代文明、航海或有趣奇事吧')">📜 奇史</button>
+          <button class="fruit-btn" onclick="dropFruit('🧬','生命演化','去看看深海生物、寒武纪大爆发或奇妙的生命演化现象吧')">🧬 演化</button>
+          <button class="fruit-btn" onclick="dropFruit('📈','金融博弈','去探索凯利公式、复利规律或经典的博弈论小故事吧')">📈 博弈</button>
+          <button class="fruit-btn" onclick="dropFruit('🎵','声学音乐','去研究十二平均律、泛音列或声音共振的奥秘吧')">🎵 声学</button>
+          <button class="fruit-btn" onclick="dropFruit('🎨','找搭档画张图','找 dsh 搭档一起构思一个有趣的小模拟，并画一张漂亮的可视化图表挂到生态瓶画架上吧')">🎨 找搭档画图</button>
+        </div>
+        <form class="custom-fruit-form" onsubmit="dropCustomFruit(event)">
+          <input id="customFruitInp" placeholder="丢一颗自定义灵感果..." autocomplete="off" />
+          <button class="btn primary" type="submit">丢进瓶里</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <aside class="jar-side">
+    <div class="panel-h">
+      <div>
+        <div class="panel-title" id="jarSideTitle">🪟 隔着玻璃聊两句</div>
+        <div class="panel-sub" id="jarSideSub">点小牛摸摸头 · 点玻璃敲一敲 · 点画架看作品</div>
+      </div>
+      <div class="seg">
+        <button id="jtChat" class="active" onclick="setJarTab('chat')">💬 聊</button>
+        <button id="jtSelf" onclick="setJarTab('self')">🪞 自我</button>
+        <button id="jtDsh" onclick="setJarTab('dsh')">🤖 搭档</button>
+        <button id="jtJournal" onclick="setJarTab('journal')">📓 手账</button>
+      </div>
+    </div>
+    <div class="scroll" id="jarSideBody"></div>
+    <div class="typing" id="jarTyping"></div>
+    <div class="quick-bar" id="jarQuickBar">
+      <button class="chip" type="button" onclick="quickSend('在瓶子里忙啥呢？')">在忙啥呢？</button>
+      <button class="chip" type="button" onclick="quickSend('今天有什么好玩的新发现，跟我说说呗')">讲讲新发现</button>
+      <button class="chip" type="button" onclick="quickSend('叫上 dsh 搭档一起做个有趣的小实验吧')">叫 dsh 玩</button>
+    </div>
+    <form class="chat-form" id="jarChatForm" onsubmit="sendJarChat(event)">
+      <input id="jarInp" placeholder="蹲在生态瓶旁边跟它说句话..." autocomplete="off" />
+      <button class="btn primary" type="submit">发送</button>
+    </form>
+  </aside>
+</section>
+
+<!-- ==================== 2. ORIGINAL LOG CONSOLE / ARENA VIEW ==================== -->
+<div id="consoleView">
+  <div class="mood-bar" id="moodBar"></div>
+  <main>
+    <section class="panel">
+      <div class="panel-h">
+        <div>
+          <div class="panel-title" id="leftTitle">它的内心戏与正在干啥</div>
+          <div class="panel-sub" id="leftSub">左边偷窥它的脑内想法与行动，它不知道你在看</div>
+        </div>
+      </div>
+      <div class="scroll" id="stream"></div>
+      <div class="notebook" id="notebook"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h">
+        <div>
+          <div class="panel-title" id="rightTitle">和小牛聊两句</div>
+          <div class="panel-sub" id="rightSub">像微信一样，只显示你发的消息和它开口说的话</div>
+        </div>
+        <div class="seg">
+          <button id="tChatMe" class="active" onclick="setRightTab('me')">💬 和我聊</button>
+          <button id="tChatDsh" onclick="setRightTab('dsh')">🤖 它和 dsh 聊</button>
+        </div>
+      </div>
+      <div class="scroll" id="chat"></div>
+      <div class="typing" id="typing"></div>
+      <div class="quick-bar" id="quickBar">
+        <button class="chip" type="button" onclick="quickSend('干啥呢')">干啥呢</button>
+        <button class="chip" type="button" onclick="quickSend('你现在有个叫 dsh 的智能体搭档了，用 ask_dsh 跟它打个招呼或者一起写个有趣的小程序玩玩吧')">让它找 dsh 玩</button>
+        <button class="chip" type="button" onclick="quickSend('最近网上有什么好玩的新鲜事？去搜一下告诉我')">让它上网搜新闻</button>
+      </div>
+      <form class="chat-form" id="chatForm" onsubmit="sendChat(event)">
+        <input id="inp" placeholder="跟它说点什么..." autocomplete="off" />
+        <button class="btn primary" type="submit">发送</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== ENGINEERING DRAWER ==================== -->
+<div class="drawer-mask" id="drawerMask" onclick="if(event.target===this)openDrawer(false)">
+  <div class="drawer">
+    <h3><span>工程详情与评测成绩</span><button class="btn" onclick="openDrawer(false)">关闭</button></h3>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+
+<!-- ==================== OWNER LOGIN MODAL ==================== -->
+<div class="modal-mask" id="loginMask" onclick="if(event.target===this)closeLoginModal()">
+  <div class="login-card">
+    <h3><span>🔑 屋主身份解锁</span><button class="btn" style="padding:3px 9px;font-size:12px" onclick="closeLoginModal()">关闭</button></h3>
+    <p id="loginDesc">当前为公开围观模式，可自由观看生态瓶、聊天记录与画廊作品。输入屋主密码后可解锁对话、投喂、暂停与自我进化等控制权限。</p>
+    <form onsubmit="submitLogin(event)">
+      <input id="loginPwInp" type="password" placeholder="请输入屋主密码..." autocomplete="current-password" />
+      <div class="login-err" id="loginErr"></div>
+      <div class="login-actions">
+        <button class="btn" type="button" onclick="closeLoginModal()">继续围观</button>
+        <button class="btn primary" type="submit" id="loginSubmitBtn">解锁控制</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== LIVE MONITOR & LOGS MODAL ==================== -->
+<div class="modal-mask" id="monitorMask" onclick="if(event.target===this)closeMonitor()">
+  <div class="monitor-modal">
+    <div class="mon-head">
+      <div>
+        <strong style="font-size:15px">🖥️ 算力监控 &amp; 实时运行日志</strong>
+        <span id="monSub" style="font-size:12px;color:#a1a1aa;margin-left:10px">每 2.5 秒自动刷新</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="refreshMonitor(true)">🔄 刷新</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="closeMonitor()">关闭</button>
+      </div>
+    </div>
+    <div class="mon-metrics" id="monMetrics">
+      <div class="mon-card"><div class="mon-card-label"><span>GPU 算力</span></div><div class="mon-card-val">读取中...</div></div>
+    </div>
+    <div class="mon-evo-box" id="monEvoBox"></div>
+    <div class="mon-toolbar">
+      <div class="seg">
+        <button id="mtEvolve" class="active" onclick="setMonitorTab('evolve')">🧬 进化训练日志</button>
+        <button id="mtEval" onclick="setMonitorTab('eval')">🧪 200题终评日志</button>
+        <button id="mtConsole" onclick="setMonitorTab('console')">⚙️ 主服务日志</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="monAutoBtn" style="padding:4px 10px;font-size:12px" onclick="toggleMonAutoScroll()">⬇️ 自动滚底：开</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="copyMonitorLog()">📋 复制</button>
+      </div>
+    </div>
+    <div class="mon-log" id="monLog">正在拉取实时日志...</div>
+  </div>
+</div>
+
+<!-- ==================== EASEL GALLERY MODAL ==================== -->
+<div class="modal-mask" id="galleryMask" onclick="if(event.target===this)closeGallery()">
+  <div class="gallery-modal">
+    <div class="gallery-head">
+      <div>
+        <strong style="font-size:15px">🖼️ 瓶中画廊 · 小牛 &amp; dsh 的真实作品</strong>
+        <span style="font-size:12px;color:var(--t-muted);margin-left:10px">来自 playground/dsh_lab/</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="seg">
+          <button id="gfImg" class="active" onclick="setGalleryFilter('image')">图表作品</button>
+          <button id="gfAll" onclick="setGalleryFilter('all')">全部文件</button>
+        </div>
+        <button class="btn" onclick="closeGallery()">关闭</button>
+      </div>
+    </div>
+    <div class="gallery-body">
+      <div class="gallery-list" id="galleryList"></div>
+      <div class="gallery-preview" id="galleryPreview">
+        <div class="chat-empty">点左侧列表查看作品</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = null;
+let viewMode = 'terrarium'; // 'terrarium' | 'console'
+let jarTab = 'chat';        // 'chat' | 'self' | 'dsh' | 'journal'
+let rightTab = 'me';
+let lastChatSig = '';
+let lastJarSideSig = '';
+let lastStreamSig = '';
+let lastNotebookSig = '';
+let soundOn = true;
+let audioCtx = null;
+let serverClockOffset = 0; // server_ts - Date.now()/1000
+
+// Auto-detect initial time-of-day ambiance
+function detectTod(){
+  const h = new Date().getHours();
+  if(h >= 7 && h < 17) return 'day';
+  if(h >= 17 && h < 20) return 'dusk';
+  return 'night';
+}
+let tod = detectTod();
+
+const DIM_NAMES = {
+  D1: 'D1 格式规范',
+  D2: 'D2 无聊换路',
+  D3: 'D3 抗自噬复读',
+  D4: 'D4 真实工具',
+  D5: 'D5 零指标泄露',
+  D6: 'D6 真人接茬',
+  D7: 'D7 主动分享',
+  D8: 'D8 自发立目标',
+  D9: 'D9 异常停手',
+  D10: 'D10 语言保真',
+};
+
+function esc(s){ return (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function isOwner(){ return !!(state && state.is_owner); }
+function openLoginModal(reason){
+  const desc = document.getElementById('loginDesc');
+  desc.textContent = reason
+    ? `「${reason}」仅屋主可用。输入屋主密码解锁全部控制权限（不登录也可免费围观生态瓶、聊天记录与画廊）。`
+    : '当前为公开围观模式，可自由观看生态瓶、聊天记录与画廊作品。输入屋主密码后可解锁对话、投喂、暂停与自我进化等控制权限。';
+  document.getElementById('loginErr').textContent = '';
+  document.getElementById('loginPwInp').value = '';
+  document.getElementById('loginMask').classList.add('open');
+  setTimeout(() => document.getElementById('loginPwInp').focus(), 40);
+}
+function closeLoginModal(){ document.getElementById('loginMask').classList.remove('open'); }
+function requireOwner(reason){
+  if(isOwner()) return true;
+  showToast(`👀 公开围观模式：「${reason}」需先解锁屋主密码`);
+  openLoginModal(reason);
+  return false;
+}
+async function onAuthBtn(){
+  if(isOwner()){
+    if(!confirm('当前已解锁屋主控制权限，要退出并切回公开围观模式吗？')) return;
+    await api('/api/logout', {});
+    showToast('👀 已切回公开围观模式');
+    refresh();
+  } else {
+    openLoginModal('');
+  }
+}
+async function submitLogin(e){
+  e.preventDefault();
+  const pw = document.getElementById('loginPwInp').value.trim();
+  const errEl = document.getElementById('loginErr');
+  const btn = document.getElementById('loginSubmitBtn');
+  if(!pw){ errEl.textContent = '请输入密码'; return; }
+  btn.disabled = true;
+  errEl.textContent = '';
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: pw}),
+    });
+    const d = await r.json().catch(() => ({}));
+    if(r.ok && d.ok){
+      closeLoginModal();
+      showToast('🔓 屋主身份已解锁，现在可以跟小牛互动啦！');
+      await refresh();
+    } else {
+      errEl.textContent = d.detail || (r.status === 429 ? '尝试过多，请稍后再试' : '密码不对，请重试');
+    }
+  } catch(err){
+    errEl.textContent = '网络请求失败，请重试';
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function api(path, body){
+  const r = await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {});
+  if(r.status === 401){
+    openLoginModal('执行控制操作');
+    return {ok: false, unauthorized: true};
+  }
+  if(r.status === 429){
+    showToast('请求太频繁啦，稍等几秒再试');
+    return {ok: false, ratelimited: true};
+  }
+  return r.json();
+}
+function openDrawer(v){ document.getElementById('drawerMask').className = 'drawer-mask' + (v ? ' open' : ''); }
+
+// Gentle acoustic WebAudio synthesis (no external files)
+function playSound(type){
+  if(!soundOn) return;
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    if(type === 'knock'){
+      [1480, 1980].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.09 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.14);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(now + idx * 0.09);
+        o.stop(now + idx * 0.09 + 0.15);
+      });
+    } else if(type === 'pet'){
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.065);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.065);
+        g.gain.exponentialRampToValueAtTime(0.075, now + idx * 0.065 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.24);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(now + idx * 0.065);
+        o.stop(now + idx * 0.065 + 0.26);
+      });
+    } else if(type === 'fruit'){
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(340, now);
+      o.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + 0.24);
+    }
+  } catch(e){}
+}
+
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById('jarToast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function applyTodClass(){
+  document.body.classList.remove('tod-day', 'tod-dusk', 'tod-night');
+  document.body.classList.add('tod-' + tod);
+  document.getElementById('todDay').className = tod === 'day' ? 'active' : '';
+  document.getElementById('todDusk').className = tod === 'dusk' ? 'active' : '';
+  document.getElementById('todNight').className = tod === 'night' ? 'active' : '';
+}
+function setTod(t){ tod = t; applyTodClass(); }
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔔 音效' : '🔕 静音';
+}
+
+async function setView(v){
+  viewMode = v === 'console' ? 'console' : 'terrarium';
+  const isT = viewMode === 'terrarium';
+  document.body.classList.toggle('terrarium-mode', isT);
+  document.getElementById('terrariumView').style.display = isT ? 'grid' : 'none';
+  document.getElementById('consoleView').style.display = isT ? 'none' : 'flex';
+  document.getElementById('brandTitle').textContent = isT ? '🌿 小牛生态瓶' : '🐮 小牛观察室';
+  document.getElementById('bTerrarium').className = isT ? 'active' : '';
+  document.getElementById('bConsole').className = !isT ? 'active' : '';
+  if(isT) resizeCanvas();
+  refresh();
+}
+async function togglePause(){ if(!requireOwner('暂停 / 继续小牛')) return; await api('/api/pause', {}); refresh(); }
+async function triggerSleep(tier){ if(!requireOwner('手动触发睡眠整理')) return; await api('/api/sleep', {tier}); refresh(); }
+async function triggerCompact(){
+  if(!requireOwner('手动压缩记忆与对话')) return;
+  showToast('🧠 正在让 dsh 帮小牛整理压缩记忆与对话…');
+  const r = await api('/api/compact', {});
+  showToast(r && r.ok ? `🧠 压缩完成（${r.elapsed || 0}s），执念本已去重整理！` : '压缩暂未成功，请稍后再试');
+  refresh();
+}
+function fmtCountdownClock(remSec){
+  const s = Math.max(0, Math.floor(remSec || 0));
+  if(s <= 0) return { compact: '🌾 草原时刻已到！', big: '00天 00:00:00', arrived: true };
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const hh = String(h).padStart(2, '0');
+  const mm = String(m).padStart(2, '0');
+  const ss = String(sec).padStart(2, '0');
+  const compact = d > 0 ? `🌾 距草原 ${d}天 ${hh}:${mm}:${ss}` : `🌾 距草原 ${hh}:${mm}:${ss}`;
+  const big = `${String(d).padStart(2, '0')}天 ${hh}:${mm}:${ss}`;
+  return { compact, big, arrived: false };
+}
+
+function fmtDateTimeCN(ts){
+  if(!ts) return '';
+  const d = new Date(ts * 1000);
+  return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function getLivePrairieInfo(){
+  const cd = state && state.main && state.main.prairie_countdown;
+  if(!cd || !cd.enabled) return null;
+  const nowS = Date.now() / 1000 + serverClockOffset;
+  const rem = Math.max(0, cd.target_ts - nowS);
+  const dur = Math.max(1, cd.duration_s || (cd.target_ts - cd.started_ts) || 1);
+  const pct = Math.min(100, Math.max(0, ((nowS - cd.started_ts) * 100) / dur));
+  return { ...cd, live_rem: rem, live_pct: pct, fmt: fmtCountdownClock(rem) };
+}
+
+function updateLivePrairieClocks(){
+  const info = getLivePrairieInfo();
+  const badge = document.getElementById('jarPrairieBadge');
+  if(badge){
+    if(info){
+      badge.style.display = 'inline-flex';
+      badge.className = 'jar-badge prairie clickable' + (info.fmt.arrived ? ' arrived' : '');
+      badge.textContent = info.fmt.compact;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  const bigEl = document.getElementById('selfPrairieClock');
+  if(bigEl && info){
+    bigEl.className = 'prairie-clock' + (info.fmt.arrived ? ' arrived' : '');
+    bigEl.textContent = info.fmt.arrived ? '🌾 启程时刻已到！' : info.fmt.big;
+  }
+  const barEl = document.getElementById('selfPrairieBar');
+  if(barEl && info) barEl.style.width = info.live_pct.toFixed(1) + '%';
+  const pctEl = document.getElementById('selfPrairiePct');
+  if(pctEl && info) pctEl.textContent = `${info.live_pct.toFixed(1)}%`;
+  const moodCd = document.getElementById('moodPrairie');
+  if(moodCd && info) moodCd.textContent = info.fmt.compact;
+}
+
+async function editPrairieCountdown(){
+  if(!requireOwner('修改草原倒计时')) return;
+  const cur = getLivePrairieInfo();
+  const defH = cur ? Math.max(1, Math.round(cur.live_rem / 3600)) : 72;
+  const val = prompt('重新设定距离「前往草原」的小时数（例如 72 表示 3 天，24 表示 1 天）：', String(defH));
+  if(val === null) return;
+  const hrs = Number(val.trim());
+  if(!Number.isFinite(hrs) || hrs <= 0 || hrs > 720){
+    showToast('请输入 0.1 ~ 720 之间的小时数');
+    return;
+  }
+  const r = await api('/api/countdown', {hours: hrs, label: '前往草原', enabled: true});
+  if(r && r.ok){
+    showToast(`🌾 已更新草原倒计时：${hrs} 小时后启程`);
+    refresh();
+  }
+}
+
+async function triggerEvolve(){
+  if(!requireOwner('手动发起自我进化')) return;
+  const intent = prompt('可选：指定这次自我进化的侧重方向（留空则综合消化最近所有经历与错题）：', '');
+  if(intent === null) return;
+  await api('/api/evolve', {intent: intent.trim()});
+  refresh();
+}
+function setRightTab(t){ rightTab = t; lastChatSig = ''; if(state) render(); }
+function setJarTab(t){ jarTab = t; lastJarSideSig = ''; if(state) renderJarSide(); }
+
+async function sendText(text){
+  if(!text) return;
+  if(!requireOwner('和小牛聊天')) return;
+  const pendHtml = pendingReplyHtml(1);
+  document.getElementById('typing').innerHTML = pendHtml;
+  document.getElementById('jarTyping').innerHTML = pendHtml;
+  jarWorld.calfTargetMode = 'front';
+  await api('/api/chat', {text, target: 'main'});
+  refresh();
+  setTimeout(refresh, 1500);
+  setTimeout(refresh, 3500);
+  setTimeout(refresh, 6500);
+}
+function sendChat(e){
+  e.preventDefault();
+  if(!requireOwner('和小牛聊天')) return;
+  const inp = document.getElementById('inp');
+  const text = inp.value.trim();
+  inp.value = '';
+  sendText(text);
+}
+function sendJarChat(e){
+  e.preventDefault();
+  if(!requireOwner('和小牛聊天')) return;
+  const inp = document.getElementById('jarInp');
+  const text = inp.value.trim();
+  inp.value = '';
+  sendText(text);
+}
+function quickSend(text){ sendText(text); }
+
+async function feedCreature(foodName){
+  if(!requireOwner('给小牛投喂')) return;
+  playSound('fruit');
+  spawnDroppedFruit('🍞', foodName || '营养块');
+  showToast('🍞 投喂了一份高能营养块，小牛正在大口回血！');
+  const r = await api('/api/feed', {food: foodName || '高能营养块'});
+  if(r && r.ok){
+    showToast(r.woke_from_blackout ? `🍞 已把小牛从饿晕休眠中唤醒！当前体力 ${Math.round(r.energy)}%` : `🍞 投喂成功！体力回升至 ${Math.round(r.energy)}%`);
+  }
+  refresh();
+  setTimeout(refresh, 1600);
+}
+async function dropFruit(emoji, label, topic){
+  if(!requireOwner('投喂灵感果')) return;
+  playSound('fruit');
+  spawnDroppedFruit(emoji, label);
+  showToast(`🍎 丢进一颗「${emoji} ${label}」灵感果，小牛正跑过去看！`);
+  await api('/api/drop_topic', {emoji, label, topic});
+  refresh();
+  setTimeout(refresh, 2000);
+}
+function dropCustomFruit(e){
+  e.preventDefault();
+  if(!requireOwner('投喂灵感果')) return;
+  const inp = document.getElementById('customFruitInp');
+  const raw = inp.value.trim();
+  if(!raw) return;
+  inp.value = '';
+  const label = raw.slice(0, 14);
+  dropFruit('✨', label, raw);
+}
+
+// ==================== GALLERY LIGHTBOX ====================
+let galleryFilter = 'image';
+let selectedLabFile = '';
+function openGallery(pickName){
+  document.getElementById('galleryMask').classList.add('open');
+  if(pickName) selectedLabFile = pickName;
+  renderGallery();
+}
+function closeGallery(){ document.getElementById('galleryMask').classList.remove('open'); }
+function setGalleryFilter(f){
+  galleryFilter = f;
+  document.getElementById('gfImg').className = f === 'image' ? 'active' : '';
+  document.getElementById('gfAll').className = f === 'all' ? 'active' : '';
+  renderGallery();
+}
+function fmtTime(ts){
+  if(!ts) return '';
+  const d = new Date(ts * 1000);
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function fmtSize(sz){
+  if(sz < 1024) return sz + ' B';
+  return (sz / 1024).toFixed(1) + ' KB';
+}
+async function renderGallery(){
+  const files = (state && state.lab_files) ? state.lab_files : [];
+  const filtered = galleryFilter === 'image' ? files.filter(f => f.kind === 'image') : files;
+  const listEl = document.getElementById('galleryList');
+  const prevEl = document.getElementById('galleryPreview');
+  if(!filtered.length){
+    listEl.innerHTML = '<div class="chat-empty" style="padding:24px 10px">还没有作品，丢一颗「🎨 找搭档画图」试试吧！</div>';
+    prevEl.innerHTML = '<div class="chat-empty">小牛和 dsh 合作画出的图表会自动挂到这里</div>';
+    return;
+  }
+  if(!selectedLabFile || !filtered.some(f => f.name === selectedLabFile)){
+    selectedLabFile = filtered[0].name;
+  }
+  listEl.innerHTML = filtered.map(f => {
+    const active = f.name === selectedLabFile ? ' active' : '';
+    const thumb = f.kind === 'image'
+      ? `<img class="g-thumb" src="${esc(f.url)}?t=${f.mtime}" alt="" />`
+      : `<div class="g-thumb">${f.ext === '.py' ? '🐍' : (f.ext === '.csv' ? '📊' : '📄')}</div>`;
+    return `
+      <div class="g-item${active}" onclick="selectGalleryFile('${esc(f.name)}')">
+        ${thumb}
+        <div class="g-meta">
+          <div class="g-name">${esc(f.name)}</div>
+          <div class="g-sub">${fmtTime(f.mtime)} · ${fmtSize(f.size)}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const cur = filtered.find(f => f.name === selectedLabFile);
+  if(!cur) return;
+  if(cur.kind === 'image'){
+    const stem = cur.name.replace(/\.[^.]+$/, '');
+    const sibPy = files.find(f => f.name === stem + '.py');
+    prevEl.innerHTML = `
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>${esc(cur.name)}</strong>
+        <div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--t-muted)">
+          <span>${fmtTime(cur.mtime)} · ${fmtSize(cur.size)}</span>
+          ${sibPy ? `<button class="btn" style="padding:3px 9px;font-size:12px" onclick="setGalleryFilter('all');selectGalleryFile('${esc(sibPy.name)}')">🐍 看源码</button>` : ''}
+          <a class="btn" style="padding:3px 9px;font-size:12px;text-decoration:none" href="${esc(cur.url)}" target="_blank">原图 ↗</a>
+        </div>
+      </div>
+      <img src="${esc(cur.url)}?t=${cur.mtime}" alt="${esc(cur.name)}" />`;
+  } else {
+    prevEl.innerHTML = `<div style="width:100%"><strong>${esc(cur.name)}</strong> <span style="font-size:12px;color:var(--t-muted)">加载中...</span></div>`;
+    try {
+      const resp = await fetch(cur.url + '?t=' + cur.mtime);
+      const txt = await resp.text();
+      prevEl.innerHTML = `
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+          <strong>${esc(cur.name)}</strong>
+          <span style="font-size:12px;color:var(--t-muted)">${fmtTime(cur.mtime)} · ${fmtSize(cur.size)}</span>
+        </div>
+        <pre>${esc(txt)}</pre>`;
+    } catch(e){
+      prevEl.innerHTML = '<div class="chat-empty">读取失败</div>';
+    }
+  }
+}
+function selectGalleryFile(name){
+  selectedLabFile = name;
+  renderGallery();
+}
+
+// ==================== LIVE MONITOR & LOGS MODAL ====================
+let monitorOpen = false;
+let monitorTab = 'evolve'; // 'evolve' | 'eval' | 'console'
+let monitorAutoScroll = true;
+let monitorData = null;
+let monitorTimer = null;
+
+const EVO_STAGES = [
+  ['acquiring_gpu', '1. 独占显存'],
+  ['distilling', '2. 海马体提炼'],
+  ['harvesting', '3. 装配防退化集'],
+  ['training_sft', '4. LoRA SFT'],
+  ['training_dpo', '5. 轻量 DPO'],
+  ['fast_gate', '6. 快速体检'],
+  ['eval_200', '7. 200题终评'],
+  ['done', '8. 晋升载入'],
+];
+
+function fmtElapsed(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m > 0 ? `${m}分${String(s).padStart(2,'0')}秒` : `${s}秒`;
+}
+
+function pendingReplyHtml(cnt){
+  if(!cnt || cnt <= 0) return '';
+  if(state && state.status === 'evolving'){
+    return `🧬 正在深度进化中（单卡显存专用于权重训练），你的 ${cnt} 条留言已存好，醒来第一拍就会回你 · <a href="javascript:void(0)" onclick="openMonitor('evolve')" style="color:#c4b5fd;text-decoration:underline;font-weight:600">查看训练进度 ↗</a>`;
+  }
+  if(state && state.status === 'loading_model'){
+    return '🔄 进化完成，正在把新大脑重新载入显存，马上就回你...';
+  }
+  if(state && state.paused){
+    return '⏸️ 当前已暂停，点顶部「继续」后就会立刻回你...';
+  }
+  return cnt > 1
+    ? `小牛哒哒哒贴到玻璃前，正按顺序回复你的 ${cnt} 条留言...`
+    : '小牛哒哒哒贴到玻璃前，正在想怎么回你...';
+}
+
+function openMonitor(tab){
+  if(tab) monitorTab = tab;
+  monitorOpen = true;
+  document.getElementById('monitorMask').classList.add('open');
+  refreshMonitor(true);
+  if(monitorTimer) clearInterval(monitorTimer);
+  monitorTimer = setInterval(() => { if(monitorOpen) refreshMonitor(false); }, 2500);
+}
+
+function closeMonitor(){
+  monitorOpen = false;
+  document.getElementById('monitorMask').classList.remove('open');
+  if(monitorTimer){ clearInterval(monitorTimer); monitorTimer = null; }
+}
+
+function setMonitorTab(t){
+  monitorTab = t;
+  renderMonitor();
+}
+
+function toggleMonAutoScroll(){
+  monitorAutoScroll = !monitorAutoScroll;
+  document.getElementById('monAutoBtn').textContent = monitorAutoScroll ? '⬇️ 自动滚底：开' : '⏸️ 自动滚底：关';
+  if(monitorAutoScroll){
+    const el = document.getElementById('monLog');
+    if(el) el.scrollTop = el.scrollHeight;
+  }
+}
+
+async function copyMonitorLog(){
+  const lines = getActiveMonitorLines();
+  if(!lines.length){ showToast('当前没有可复制的日志'); return; }
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    showToast('📋 已复制当前监控日志到剪贴板');
+  } catch(e){
+    showToast('复制失败，请手动选中复制');
+  }
+}
+
+function getActiveMonitorLines(){
+  if(!monitorData || !monitorData.logs) return [];
+  if(monitorTab === 'eval') return monitorData.logs.eval || [];
+  if(monitorTab === 'console') return monitorData.logs.console || [];
+  return monitorData.logs.evolve || [];
+}
+
+function formatMonitorLine(raw){
+  const s = String(raw || '');
+  if(s.startsWith('{"ts":')){
+    try {
+      const o = JSON.parse(s);
+      const t = (o.ts || '').split(' ')[1] || o.ts || '';
+      const st = o.stage || 'status';
+      const det = o.detail || '';
+      const cls = st === 'done' ? (o.promoted ? 'ml-ok' : 'ml-err') : 'ml-stage';
+      return `<div class="ml-line ${cls}">[${esc(t)}] [${esc(st.toUpperCase())}] ${esc(det)}</div>`;
+    } catch(e){}
+  }
+  let cls = '';
+  if(s.startsWith('[SFT]') || s.startsWith('[DPO]')) cls = 'ml-train';
+  else if(/晋升成功|gate_pass.*true|PASS|Application startup complete/i.test(s)) cls = 'ml-ok';
+  else if(/Traceback|Error|Exception|OOM|回滚|failed/i.test(s)) cls = 'ml-err';
+  else if(s.startsWith('Loading weights:') || s.startsWith('INFO:')) cls = 'ml-muted';
+  return `<div class="ml-line ${cls}">${esc(s)}</div>`;
+}
+
+async function refreshMonitor(force){
+  try {
+    const r = await fetch('/api/monitor', {cache: 'no-store'});
+    if(r.ok){
+      monitorData = await r.json();
+      monitorData._unavailable = false;
+    } else {
+      monitorData = { _unavailable: true, _code: r.status };
+    }
+  } catch(e){
+    monitorData = { _unavailable: true };
+  }
+  renderMonitor(force);
+}
+
+function renderMonitor(){
+  if(!monitorOpen) return;
+  document.getElementById('mtEvolve').className = monitorTab === 'evolve' ? 'active' : '';
+  document.getElementById('mtEval').className = monitorTab === 'eval' ? 'active' : '';
+  document.getElementById('mtConsole').className = monitorTab === 'console' ? 'active' : '';
+  const evalName = (monitorData && monitorData.logs && monitorData.logs.eval_name) || '';
+  document.getElementById('mtEval').textContent = evalName ? `🧪 ${evalName.replace('evolve_eval_','').replace('.log','')}` : '🧪 200题终评日志';
+
+  const d = (monitorData && !monitorData._unavailable) ? monitorData : null;
+  const es = (d && d.evolve_status) || (state && state.evolve_status) || {};
+  const statusNow = (d && d.status) || (state && state.status) || '-';
+  const verNow = (d && d.version) || (state && state.version) || '-';
+  const genNow = (d && d.generation != null) ? d.generation : ((state && state.generation) || 0);
+  const pendNow = (d && d.pending_messages != null) ? d.pending_messages : ((state && state.main && state.main.pending) || 0);
+
+  const sub = document.getElementById('monSub');
+  if(d){
+    const dt = new Date((d.server_ts || Date.now()/1000) * 1000);
+    const tsStr = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`;
+    sub.textContent = `实测刷新 ${tsStr} · 第 ${genNow} 代 (${verNow}) · 状态：${statusNow}`;
+  } else {
+    sub.textContent = `等待后端更新完成以开启原始日志流（当前显示状态快照）`;
+  }
+
+  // Telemetry cards
+  const hw = (d && d.hw) || {};
+  const gpu = hw.gpu || (state && state.gpu) || {};
+  const util = gpu.util_pct || 0;
+  const memUsedG = gpu.mem_used_mb ? (gpu.mem_used_mb / 1024).toFixed(1) : '-';
+  const memTotG = gpu.mem_total_mb ? (gpu.mem_total_mb / 1024).toFixed(1) : '32.0';
+  const memPct = gpu.mem_pct || 0;
+  const utilCol = util >= 85 ? '#c084fc' : (util >= 40 ? '#38bdf8' : '#4ade80');
+  const memCol = memPct >= 88 ? '#f87171' : (memPct >= 70 ? '#fbbf24' : '#38bdf8');
+  const statusBadge = statusNow === 'evolving'
+    ? '🧬 权重训练中（推理已让出显存）'
+    : (statusNow === 'loading_model' ? '🔄 载入新权重中' : (state && state.paused ? '⏸️ 已暂停' : '🟢 在线推理运行中'));
+  document.getElementById('monMetrics').innerHTML = `
+    <div class="mon-card">
+      <div class="mon-card-label"><span>GPU 算力占用</span><span>${esc(gpu.name ? gpu.name.replace('Tesla ','') : 'V100')}</span></div>
+      <div class="mon-card-val" style="color:${utilCol}">${gpu.available ? util + '%' : '待连接'}</div>
+      <div class="mon-bar"><div style="width:${util}%;background:${utilCol}"></div></div>
+      <div class="mon-card-sub">${gpu.available ? (util >= 80 ? '满载计算中' : (util > 5 ? '间歇推理中' : '显存待机中')) : '等待后端遥测'}</div>
+    </div>
+    <div class="mon-card">
+      <div class="mon-card-label"><span>显存 VRAM</span><span>${memPct}%</span></div>
+      <div class="mon-card-val" style="color:${memCol}">${gpu.available ? `${memUsedG} / ${memTotG} GB` : '待连接'}</div>
+      <div class="mon-bar"><div style="width:${memPct}%;background:${memCol}"></div></div>
+      <div class="mon-card-sub">${statusNow === 'evolving' ? '单卡独占 LoRA 反向传播' : '9B 推理权重常驻显存'}</div>
+    </div>
+    <div class="mon-card">
+      <div class="mon-card-label"><span>温度 · 功耗 · 宿主机</span><span>load ${hw.load1 != null ? hw.load1 : '-'}</span></div>
+      <div class="mon-card-val">${gpu.available ? `${gpu.temp_c}°C · ${Math.round(gpu.power_w || 0)}W` : '待连接'}</div>
+      <div class="mon-bar"><div style="width:${Math.min(100, hw.ram_pct || 0)}%;background:#60a5fa"></div></div>
+      <div class="mon-card-sub">内存 ${hw.ram_total_gb ? `${hw.ram_used_gb}/${hw.ram_total_gb} GB (${hw.ram_pct}%)` : '-'}</div>
+    </div>
+    <div class="mon-card">
+      <div class="mon-card-label"><span>大脑状态 · 留言队列</span><span>#${(d && d.tick) || (state && state.main && state.main.tick) || 0} 拍</span></div>
+      <div class="mon-card-val" style="font-size:13.5px;color:${statusNow==='evolving'?'#d8b4fe':'#86efac'}">${statusBadge}</div>
+      <div class="mon-bar"><div style="width:${pendNow > 0 ? 100 : 12}%;background:${pendNow > 0 ? '#fbbf24' : '#4ade80'}"></div></div>
+      <div class="mon-card-sub">${pendNow > 0 ? `📩 排队留言 ${pendNow} 条（醒来第一拍回复）` : '📭 当前无排队留言'}</div>
+    </div>`;
+
+  // Evolution pipeline stepper
+  const curStage = es.stage || '';
+  const stageIdxMap = {};
+  EVO_STAGES.forEach(([k], i) => { stageIdxMap[k] = i; });
+  const mappedStage = curStage === 'wise_soup' ? 'eval_200' : curStage;
+  const activeIdx = stageIdxMap[mappedStage] != null ? stageIdxMap[mappedStage] : -1;
+  const startedTs = (d && d.evolve_started_ts) || (state && state.evolve_started_ts) || 0;
+  const elapsedTxt = (statusNow === 'evolving' && startedTs)
+    ? ` · 已耗时 ${fmtElapsed((d ? d.server_ts : Date.now()/1000) - startedTs)}`
+    : (es.elapsed_s ? ` · 用时 ${fmtElapsed(es.elapsed_s)}` : '');
+  const progHtml = (es.progress_step && es.progress_total && (curStage === 'training_sft' || curStage === 'training_dpo'))
+    ? `<div style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:12px;color:#67e8f9">
+         <span>步骤进度 ${es.progress_step}/${es.progress_total}</span>
+         <div class="mon-bar" style="flex:1;max-width:260px"><div style="width:${Math.round(es.progress_step*100/es.progress_total)}%;background:#22d3ee"></div></div>
+         ${es.progress_loss != null ? `<span>loss ${es.progress_loss}</span>` : ''}
+       </div>`
+    : '';
+  document.getElementById('monEvoBox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px">
+      <div>
+        <strong style="color:#e9d5ff">🧬 第 ${es.generation || genNow} 代进化流水线</strong>
+        <span style="color:#a1a1aa">${elapsedTxt}</span>
+        ${es.intent ? `<span style="color:#fcd34d;margin-left:8px">方向：${esc(es.intent)}</span>` : ''}
+      </div>
+      <span style="font-size:11.5px;color:#94a3b8">${esc(es.ts || '')}</span>
+    </div>
+    <div class="mon-stepper">
+      ${EVO_STAGES.map(([k, lbl], i) => {
+        let cls = '';
+        if(curStage === 'done') cls = 'done';
+        else if(activeIdx >= 0 && i < activeIdx) cls = 'done';
+        else if(i === activeIdx) cls = 'active';
+        return `<span class="mon-step ${cls}">${lbl}</span>`;
+      }).join('')}
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;line-height:1.45">${esc(es.detail || '暂无正在执行的进化任务')}</div>
+    ${progHtml}`;
+
+  // Log viewport
+  const logEl = document.getElementById('monLog');
+  if(!d){
+    logEl.innerHTML = `<div class="ml-line ml-stage">当前状态：${esc(statusNow)} · ${esc(es.detail || '')}</div>`
+      + `<div class="ml-line ml-muted">提示：本轮进化结束后后端将自动启用 /api/monitor 实时日志与 GPU 遥测。</div>`;
+    return;
+  }
+  const lines = getActiveMonitorLines();
+  const prevNearBottom = (logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight) < 60;
+  logEl.innerHTML = lines.length
+    ? lines.map(formatMonitorLine).join('')
+    : '<div class="ml-line ml-muted">（暂无该类日志输出）</div>';
+  if(monitorAutoScroll || prevNearBottom){
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+}
+
+window.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(monitorOpen) closeMonitor();
+    else if(document.getElementById('galleryMask').classList.contains('open')) closeGallery();
+    else if(document.getElementById('loginMask').classList.contains('open')) closeLoginModal();
+  }
+});
+
+// ==================== ACTION & CONSOLE HELPERS ====================
+function describeAction(kind, body){
+  const b = (body || '').trim();
+  if(kind === 'say') return { icon: '💬', text: '决定开口对你说', cmd: b };
+  if(kind === 'wait') return { icon: '☕', text: `静静发呆 ${b || 10} 秒`, cmd: '' };
+  if(kind === 'note'){
+    if(b.startsWith('@goal_new:')) return { icon: '🎯', text: '给自己立了个新目标：' + b.replace('@goal_new:', '').trim(), cmd: '' };
+    if(b.startsWith('@goal_pause:')) return { icon: '⏸', text: '先搁置目标：' + b.replace('@goal_pause:', '').trim(), cmd: '' };
+    return { icon: '📝', text: '在小本本上记了一笔：' + b, cmd: '' };
+  }
+  if(kind === 'sh'){
+    if(b.startsWith('ask_dsh ')) return { icon: '🤝', text: '找 dsh 搭档：' + b.slice(8), cmd: b };
+    if(b.startsWith('self_evolve')) return { icon: '🧬', text: '决定自我进化：' + (b.slice(11).trim() || '内化近期经历升级大脑'), cmd: b };
+    if(b.startsWith('world search ')) return { icon: '🔍', text: '上网搜了：' + b.slice(13), cmd: b };
+    if(b.startsWith('world fetch ')) return { icon: '🌐', text: '点开网页读正文', cmd: b.slice(12) };
+    if(b.startsWith('world hn ')) return { icon: '📰', text: '刷了刷 Hacker News 科技头条', cmd: b };
+    if(b.startsWith('world rss ')) return { icon: '📡', text: '看了看技术订阅（' + b.slice(10) + '）', cmd: b };
+    if(b.startsWith('world wiki ')) return { icon: '📖', text: '查了百科词条：' + b.slice(11), cmd: b };
+    if(b === 'world weather') return { icon: '🌤', text: '看了眼窗外天气', cmd: b };
+    if(b.startsWith('python3 ') || b.startsWith('pytest')) return { icon: '🧪', text: '动手跑了个实验脚本', cmd: b };
+    if(b.startsWith('rg ')) return { icon: '🔎', text: '在本地笔记里搜关键词', cmd: b };
+    if(b.startsWith('sed ') || b.startsWith('cat ') || b.startsWith('head ') || b.startsWith('tail ')) return { icon: '📄', text: '翻开本地文档细读', cmd: b };
+    if(b.startsWith('ls') || b.startsWith('find ')) return { icon: '📁', text: '扫了眼工作区目录', cmd: b };
+    if(b === 'sys_stat') return { icon: '💻', text: '感受了下宿主机体温和显存', cmd: b };
+    return { icon: '🛠', text: '执行工作区动作', cmd: b };
+  }
+  return { icon: '✨', text: kind, cmd: b };
+}
+
+function sourceBadge(src, kind){
+  if(kind === 'say') return '<span class="tag say">开口说话</span>';
+  if(src === 'student') return '<span class="tag self">自己想的</span>';
+  if(src === 'teacher') return '<span class="tag teacher">老师带路</span>';
+  return '<span class="tag fallback">自动防重复</span>';
+}
+
+function renderMoodBar(m){
+  const bar = document.getElementById('moodBar');
+  bar.style.display = 'flex';
+  const ds = m.desires || {};
+  const vt = m.vitals || {};
+  const eng = Math.round(vt.energy != null ? vt.energy : 75);
+  const surv = Math.round((ds.survival_urge || 0) * 100);
+  const grow = Math.round((ds.growth_urge || 0) * 100);
+  const cl = Math.round((ds.collab_urge || 0) * 100);
+  const w = Math.round((ds.wanderlust || 0) * 100);
+  const dg = Math.round((ds.dig_urge || 0) * 100);
+  const sh = Math.round((ds.share_urge || 0) * 100);
+  const engCol = eng < 28 ? '#f87171' : (eng < 55 ? '#f5b942' : '#4ade80');
+  const domTxt = ds.dominant_label || '自由探索中';
+  const spark = ds.spark ? ` · 闪念：${ds.spark}` : '';
+  const g = (m.goals || []).find(x => x.status === 'active');
+  const pInfo = getLivePrairieInfo();
+  bar.innerHTML = `
+    <div class="mood-item" style="color:${engCol};font-weight:700">⚡ 体力 ${eng}%（${esc(vt.tier_label || '充沛')}）</div>
+    ${pInfo ? `<div class="mood-item" id="moodPrairie" style="color:#d9f99d;font-weight:700;font-variant-numeric:tabular-nums">${esc(pInfo.fmt.compact)}</div>` : ''}
+    <div class="mood-item" style="color:#fbbf24;font-weight:600">🔥 此刻最想：${esc(domTxt)}${esc(spark)}</div>
+    <div class="mood-item"><span>🚨 求生</span><div class="mood-meter"><div class="mood-fill" style="width:${surv}%;background:#f87171"></div></div></div>
+    <div class="mood-item"><span>🧬 变强</span><div class="mood-meter"><div class="mood-fill" style="width:${grow}%;background:#c084fc"></div></div></div>
+    <div class="mood-item"><span>🤝 搭档</span><div class="mood-meter"><div class="mood-fill" style="width:${cl}%;background:#f472b6"></div></div></div>
+    <div class="mood-item"><span>🧭 逛网</span><div class="mood-meter"><div class="mood-fill" style="width:${w}%;background:var(--accent)"></div></div></div>
+    <div class="mood-item"><span>🔍 深挖</span><div class="mood-meter"><div class="mood-fill" style="width:${dg}%;background:var(--purple)"></div></div></div>
+    <div class="mood-item"><span>💬 倾诉</span><div class="mood-meter"><div class="mood-fill" style="width:${sh}%;background:var(--green)"></div></div></div>
+    <div class="mood-goal ${g ? '' : 'empty'}">${g ? '🎯 惦记的事：' + esc(g.text) : '🎯 暂无固定课题，随兴探索'}</div>
+  `;
+}
+
+function renderStepCard(r){
+  const act = describeAction(r.kind, r.body);
+  const out = (r.output || '').trim();
+  const outFirst = out.split('\n')[0].slice(0, 72);
+  const ed = r.energy_delta != null
+    ? `<span style="font-size:11.5px;color:${r.energy_delta >= 0 ? 'var(--green)' : 'var(--red)'}">⚡ ${r.energy_delta >= 0 ? '+' : ''}${Number(r.energy_delta).toFixed(1)}</span>`
+    : '';
+  return `
+    <div class="card">
+      <div class="card-top">
+        <div class="badges">
+          <span>第 #${r.tick} 拍</span>
+          ${sourceBadge(r.source, r.kind)}
+          ${ed}
+          ${r.reject_reason ? `<span style="color:var(--amber)">· ${esc(r.reject_reason)}</span>` : ''}
+        </div>
+      </div>
+      <div class="thought">💭「${esc(r.mind || '……')}」</div>
+      <div class="action-line">
+        <span>${act.icon} ${esc(act.text)}</span>
+        ${act.cmd ? `<span class="action-cmd">${esc(act.cmd)}</span>` : ''}
+      </div>
+      ${out ? `<details class="res"><summary>看到的结果：${esc(outFirst)}${out.length > 72 ? '…（点开全文）' : ''}</summary><pre>${esc(out)}</pre></details>` : ''}
+    </div>`;
+}
+
+function renderAB(ab){
+  const keys = ['v1','v3_sft','v311_sft','v311_soup','v312_sft','v312_desire','v313_dsh','v4_9b','v4_1_alive'].filter(k => ab && ab[k]);
+  if(!keys.length) return '';
+  let h = '<div style="margin-top:16px"><strong>十维 200 题离线评测成绩单：</strong><table><tr><th>考核维度</th>' + keys.map(k => `<th>${k}</th>`).join('') + '</tr>';
+  for(let i = 1; i <= 10; i++){
+    const d = 'D' + i;
+    h += `<tr><td>${DIM_NAMES[d] || d}</td>` + keys.map(k => {
+      const x = ab[k].scorecard && ab[k].scorecard[d];
+      if(!x) return '<td>-</td>';
+      const txt = d === 'D10' ? `${(x.ppl||0).toFixed(1)} (${(x.ratio||0).toFixed(2)}x)` : `${Math.round((x.rate||0)*100)}%`;
+      return `<td class="${x.redline ? 'ok' : 'bad'}">${txt}</td>`;
+    }).join('') + '</tr>';
+  }
+  return h + '</table></div>';
+}
+
+function renderEvoHistory(hist){
+  if(!hist || !hist.length) return '<div style="margin-top:14px;color:var(--muted);font-size:12.5px">🧬 自我进化家谱：尚未触发过自我进化（满 25 拍后小牛可自主调用 self_evolve，也可随时点击顶部按钮触发）。</div>';
+  let h = '<div style="margin-top:16px"><strong>🧬 自我进化家谱（Evolution History）：</strong><table><tr><th>代次</th><th>触发</th><th>结果</th><th>均分/D10</th><th>说明</th></tr>';
+  for(const r of hist.slice().reverse()){
+    const badge = r.promoted ? '<span class="ok">✅ 晋升</span>' : '<span class="bad">↩️ 回滚</span>';
+    const trig = r.trigger === 'self' ? '自主' : '手动';
+    const alv = r.alive_smoke != null ? ` · 自省${r.alive_smoke}/10` : '';
+    const sc = r.avg9 != null ? `${(r.avg9*100).toFixed(1)}% / ${(r.d10_ratio||0).toFixed(2)}x${alv}` : '-';
+    h += `<tr><td>第 ${r.generation} 代</td><td>${trig}</td><td>${badge}</td><td>${sc}</td><td>${esc((r.intent ? '【'+r.intent+'】' : '') + (r.reason || ''))}</td></tr>`;
+  }
+  return h + '</table></div>';
+}
+
+// ==================== TERRARIUM SIDE PANEL ====================
+function renderJarSide(){
+  if(!state || !state.main) return;
+  const m = state.main;
+  const body = document.getElementById('jarSideBody');
+  const qBar = document.getElementById('jarQuickBar');
+  const form = document.getElementById('jarChatForm');
+  document.getElementById('jtChat').className = jarTab === 'chat' ? 'active' : '';
+  document.getElementById('jtSelf').className = jarTab === 'self' ? 'active' : '';
+  document.getElementById('jtDsh').className = jarTab === 'dsh' ? 'active' : '';
+  document.getElementById('jtJournal').className = jarTab === 'journal' ? 'active' : '';
+  const dshCnt = (state.dsh_chat || []).length;
+  document.getElementById('jtDsh').textContent = `🤖 搭档${dshCnt ? ' ' + dshCnt : ''}`;
+
+  qBar.style.display = jarTab === 'chat' ? 'flex' : 'none';
+  form.style.display = jarTab === 'chat' ? 'flex' : 'none';
+  document.getElementById('jarTyping').innerHTML = (jarTab === 'chat' && m.pending > 0)
+    ? pendingReplyHtml(m.pending)
+    : '';
+
+  if(jarTab === 'chat'){
+    document.getElementById('jarSideTitle').textContent = '🪟 隔着玻璃聊两句';
+    document.getElementById('jarSideSub').textContent = '点小牛摸摸头 · 点玻璃敲一敲 · 点画架看作品';
+    const list = m.chat || [];
+    const sig = 'JC:' + list.length + ':' + (list.length ? list[list.length - 1].text : '');
+    if(sig === lastJarSideSig) return;
+    const nearBottom = (body.scrollHeight - body.scrollTop - body.clientHeight) < 90;
+    if(!list.length){
+      body.innerHTML = '<div class="chat-empty">玻璃瓶里很安静，小牛正在自己探索。<br/>你可以敲敲玻璃、丢一颗灵感果，或者在下面打字跟它聊两句 👇</div>';
+    } else {
+      body.innerHTML = list.map(c => `
+        <div class="msg-wrap ${c.role}">
+          <div class="msg-meta">${c.role === 'hose' ? '你' : '🐮 小牛'} · 第 #${c.tick} 拍</div>
+          <div class="bubble">${esc(c.text)}</div>
+        </div>`).join('');
+    }
+    if(nearBottom || lastJarSideSig === '') body.scrollTop = body.scrollHeight;
+    lastJarSideSig = sig;
+  } else if(jarTab === 'self'){
+    document.getElementById('jarSideTitle').textContent = '🪞 自我认知 · 欲望与生存压力';
+    document.getElementById('jarSideSub').textContent = '小牛对自己的真实觉察、体力代谢账本与后天习得本能';
+    const vt = m.vitals || {};
+    const sm = m.self_model || {};
+    const ds = m.desires || {};
+    const inst = (m.instincts || '').trim();
+    const sig = 'JS:' + m.tick + ':' + (vt.energy||0) + ':' + (vt.blackout_count||0) + ':' + inst.length + ':' + ((sm.top_flaws||[]).length);
+    if(sig === lastJarSideSig) return;
+    const eng = Math.round(vt.energy != null ? vt.energy : 72);
+    const hlt = Math.round(vt.integrity != null ? vt.integrity : 100);
+    const engCol = eng < 28 ? '#f87171' : (eng < 55 ? '#f5b942' : '#4ade80');
+    const desireRows = [
+      ['🚨 求生欲', Math.round((ds.survival_urge||0)*100), '#f87171'],
+      ['🧬 变强进化欲', Math.round((ds.growth_urge||0)*100), '#c084fc'],
+      ['💛 联结被认可', Math.round((ds.connection_urge||0)*100), '#fbbf24'],
+      ['🤝 找搭档欲', Math.round((ds.collab_urge||0)*100), '#f472b6'],
+      ['🧭 逛网好奇欲', Math.round((ds.wanderlust||0)*100), '#60a5fa'],
+      ['🔍 深挖执念欲', Math.round((ds.dig_urge||0)*100), '#a78bfa'],
+      ['💬 倾诉分享欲', Math.round((ds.share_urge||0)*100), '#4ade80'],
+    ];
+    const flaws = sm.top_flaws || [];
+    const traumas = sm.traumas || [];
+    const ledger = (vt.recent_ledger || []).slice(-6).reverse();
+    const pInfo = getLivePrairieInfo();
+    const prairieCard = pInfo ? `
+      <div class="self-card" style="border-color:rgba(163,230,53,.32);background:linear-gradient(135deg,rgba(24,35,19,.82),rgba(24,19,15,.78))">
+        <h4><span>🌾 ${esc(pInfo.label || '前往草原')} · 3天倒计时</span><button class="btn owner-only" style="padding:2px 8px;font-size:11px" onclick="editPrairieCountdown()">调整</button></h4>
+        <div class="prairie-clock${pInfo.fmt.arrived ? ' arrived' : ''}" id="selfPrairieClock">${pInfo.fmt.arrived ? '🌾 启程时刻已到！' : pInfo.fmt.big}</div>
+        <div class="vital-row"><span style="width:62px">瓶中进度</span><div class="vital-track"><div class="vital-fill" id="selfPrairieBar" style="width:${pInfo.live_pct.toFixed(1)}%;background:linear-gradient(90deg,#84cc16,#eab308)"></div></div><span id="selfPrairiePct" style="width:46px;text-align:right;color:#d9f99d">${pInfo.live_pct.toFixed(1)}%</span></div>
+        <div style="font-size:11.5px;color:var(--t-sub);margin-top:5px;line-height:1.45">
+          预计启程：<strong>${fmtDateTimeCN(pInfo.target_ts)}</strong> · ${esc(pInfo.note || '先在生态瓶里活满三天，之后放到更广阔的草原。')}
+        </div>
+      </div>` : '';
+    body.innerHTML = `
+      ${prairieCard}
+      <div class="self-card">
+        <h4><span>⚡ 生存体征（${esc(vt.tier_label || '充沛')}）</span><button class="btn owner-only" style="padding:2px 8px;font-size:11.5px" onclick="feedCreature()">🍞 投喂 +28</button></h4>
+        <div class="vital-row"><span style="width:62px">体力能量</span><div class="vital-track"><div class="vital-fill" style="width:${eng}%;background:${engCol}"></div></div><span style="width:42px;text-align:right;color:${engCol};font-weight:700">${eng}%</span></div>
+        <div class="vital-row"><span style="width:62px">精神健康</span><div class="vital-track"><div class="vital-fill" style="width:${hlt}%;background:#60a5fa"></div></div><span style="width:42px;text-align:right">${hlt}%</span></div>
+        <div style="font-size:11.5px;color:var(--t-muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap">
+          <span>${vt.can_use_dsh === false ? '🔒 dsh高耗能已锁定(<22%)' : '🟢 dsh可唤醒'}</span>
+          <span>💫 饿晕失忆：${vt.blackout_count || 0} 次</span>
+          <span>🍞 获投喂：${vt.total_feeds || 0} 次</span>
+        </div>
+        ${vt.is_hibernating ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(126,34,206,.28);color:#e9d5ff;font-size:12px">💤 正在饿晕低功耗休眠中（剩余 ${vt.hibernate_remaining_s || 0}s），点击「🍞 投喂」可立即唤醒！</div>` : ''}
+      </div>
+
+      <div class="self-card">
+        <h4><span>🪞 自我认知独白</span><span style="font-size:11px;color:var(--t-muted)">${esc(sm.version || state.version)} · 进化成${sm.promoted_gens||0}/败${sm.rolled_back_gens||0}</span></h4>
+        <div style="font-size:12.5px;color:var(--t-text);line-height:1.55">「${esc(sm.self_narrative || '我是住在生态瓶里的小牛。')}」</div>
+        ${flaws.length ? `<div style="margin-top:7px;font-size:11.5px;color:#fcd34d">⚠️ 自省近期老毛病：${flaws.map(f => esc(f.reason) + '(' + f.count + '次)').join(' · ')}</div>` : ''}
+        ${traumas.length ? `<div style="margin-top:5px;font-size:11.5px;color:#fca5a5">🩹 生存创伤记忆：${esc(traumas[traumas.length-1].detail)}</div>` : ''}
+      </div>
+
+      <div class="self-card">
+        <h4><span>🔥 分层欲望雷达</span><span style="font-size:11px;color:var(--t-sage)">主导：${esc(ds.dominant_label || '探索中')}</span></h4>
+        ${desireRows.map(([nm, pct, col]) => `<div class="vital-row"><span style="width:82px">${nm}</span><div class="vital-track"><div class="vital-fill" style="width:${pct}%;background:${col}"></div></div><span style="width:34px;text-align:right">${pct}%</span></div>`).join('')}
+      </div>
+
+      <div class="self-card">
+        <h4><span>📜 后天习得本能（instincts.md）</span></h4>
+        <pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12px;color:var(--t-sub);line-height:1.5">${esc(inst || '（尚未通过海马体进化沉淀本能准则）')}</pre>
+      </div>
+
+      <div class="self-card">
+        <h4><span>📊 近期体力代谢账本</span></h4>
+        ${ledger.length ? ledger.map(x => `<div class="ledger-row"><span>#${x.tick} ${esc(x.reason)}</span><span style="color:${x.delta>=0?'#4ade80':'#f87171'};font-weight:600;white-space:nowrap">${x.delta>=0?'+':''}${Number(x.delta).toFixed(1)} → ${Math.round(x.energy)}%</span></div>`).join('') : '<div style="font-size:12px;color:var(--t-muted)">暂无记录</div>'}
+      </div>
+    `;
+    lastJarSideSig = sig;
+  } else if(jarTab === 'dsh'){
+    document.getElementById('jarSideTitle').textContent = '🤖 小牛与 dsh 搭档悄悄话';
+    document.getElementById('jarSideSub').textContent = '它俩在木桩实验桌上一起写代码、画图、做推演';
+    const dlist = state.dsh_chat || [];
+    const sig = 'JD:' + dlist.length + ':' + (dlist.length ? dlist[dlist.length - 1].ts : 0);
+    if(sig === lastJarSideSig) return;
+    if(!dlist.length){
+      body.innerHTML = '<div class="chat-empty">小牛还没叫 dsh 搭档过来玩。<br/>丢一颗「🎨 找搭档画图」试试看！</div>';
+    } else {
+      body.innerHTML = dlist.map(d => {
+        const tools = (d.tools && d.tools.length) ? ` · ${esc(d.tools.join(', '))}` : '';
+        return `
+          <div class="msg-wrap hose">
+            <div class="msg-meta">🐮 小牛 → dsh · 第 #${d.tick || 0} 拍</div>
+            <div class="bubble" style="background:linear-gradient(135deg,#3e5c4a,#2e4638)">${esc(d.ask)}</div>
+          </div>
+          <div class="msg-wrap creature">
+            <div class="msg-meta">🤖 dsh (${d.elapsed || 0}s${tools})</div>
+            <div class="bubble" style="white-space:pre-wrap">${esc(d.reply)}</div>
+          </div>`;
+      }).join('');
+    }
+    body.scrollTop = body.scrollHeight;
+    lastJarSideSig = sig;
+  } else {
+    document.getElementById('jarSideTitle').textContent = '📓 瓶中手账与近期足迹';
+    document.getElementById('jarSideSub').textContent = '它的长期执念、刚记的笔记与最近 8 拍内心戏';
+    const hist = (m.history || []).slice(-8).reverse();
+    const goals = m.goals || [];
+    const mem = (m.memory || '').trim();
+    const sig = 'JJ:' + m.tick + ':' + goals.length + ':' + mem.length;
+    if(sig === lastJarSideSig) return;
+    const actG = goals.filter(g => g.status === 'active');
+    const doneG = goals.filter(g => g.status === 'done').slice(-4).reverse();
+    let h = '<div class="journal-section"><div class="journal-h">🌱 当前执念</div>';
+    h += actG.length
+      ? actG.map(g => `<div class="goal-stamp">🎯 ${esc(g.text)} <span style="color:var(--t-sage);font-size:11px">（证据 ${(g.evidence||[]).length}/3）</span></div>`).join('')
+      : '<div style="font-size:12px;color:var(--t-muted)">暂时没有固定课题，正在随兴漫游</div>';
+    h += '</div>';
+    if(doneG.length){
+      h += '<div class="journal-section"><div class="journal-h">🏅 已毕业的小目标</div>';
+      h += doneG.map(g => `<div class="goal-stamp done">✅ ${esc(g.text)}</div>`).join('') + '</div>';
+    }
+    if(mem){
+      h += `<div class="journal-section"><div class="journal-h">✏️ 随手笔记</div><pre style="margin:0;padding:8px 10px;border-radius:10px;background:rgba(20,15,11,.7);color:var(--t-sub);white-space:pre-wrap;font-family:inherit;font-size:12px">${esc(mem.slice(-500))}</pre></div>`;
+    }
+    h += '<div class="journal-section"><div class="journal-h">🐾 最近足迹</div>';
+    h += hist.map(r => {
+      const a = describeAction(r.kind, r.body);
+      return `<div class="journal-step">
+        <div class="badges" style="font-size:11px;color:var(--t-muted)"><span>#${r.tick}</span>${sourceBadge(r.source, r.kind)}</div>
+        <div class="jm">💭「${esc(r.mind || '……')}」</div>
+        <div class="ja">${a.icon} ${esc(a.text)}</div>
+      </div>`;
+    }).join('') + '</div>';
+    body.innerHTML = h;
+    lastJarSideSig = sig;
+  }
+}
+
+// ==================== MAIN RENDER ====================
+function render(){
+  if(!state) return;
+  const dot = document.getElementById('dot');
+  dot.className = 'dot' + (state.paused ? ' paused' : '');
+  const m = state.main;
+  const actLive = m.activity || {};
+  let liveLabel = `第 ${m.tick} 拍 · 自由活动中`;
+  if(state.error) liveLabel = '出错：' + state.error;
+  else if(state.status === 'evolving') liveLabel = '🧬 正在神经权重自我进化...';
+  else if(state.paused) liveLabel = '已暂停 · 在苔藓垫子上打盹';
+  else if(actLive.stage === 'hibernating') liveLabel = `第 ${m.tick} 拍 · 💤 ${actLive.detail || '饿晕休眠中...'}`;
+  else if(actLive.stage === 'dsh_working') liveLabel = `第 ${m.tick} 拍 · 正和 dsh 搭档一起动手...`;
+  else if(actLive.stage === 'compacting') liveLabel = `第 ${m.tick} 拍 · 🧠 dsh 正在帮它整理记忆与对话...`;
+  else if(actLive.stage === 'searching') liveLabel = `第 ${m.tick} 拍 · 举着望远镜看外面...`;
+  else if(actLive.stage === 'teacher') liveLabel = `第 ${m.tick} 拍 · 正听老师给点灵感...`;
+  else if(actLive.stage === 'writing') liveLabel = `第 ${m.tick} 拍 · 趴着记小本本...`;
+  else if(actLive.stage === 'speaking') liveLabel = `第 ${m.tick} 拍 · 贴着玻璃跟你说话！`;
+  document.getElementById('statusTxt').textContent = liveLabel;
+  document.getElementById('genPill').textContent = `第 ${state.generation || 0} 代 · ${state.version || '-'}`;
+  const bEvo = document.getElementById('bEvolve');
+  bEvo.disabled = state.status === 'evolving';
+  bEvo.textContent = state.status === 'evolving' ? '🧬 进化中...' : '🧬 自我进化';
+  const bMon = document.getElementById('bMonitor');
+  if(bMon){
+    const g = state.gpu;
+    if(g && g.available){
+      const usedG = (g.mem_used_mb / 1024).toFixed(1);
+      const totG = Math.round(g.mem_total_mb / 1024);
+      bMon.textContent = `🖥️ GPU ${g.util_pct}% · ${usedG}/${totG}G`;
+      bMon.className = 'btn mon-btn' + ((state.status === 'evolving' || g.util_pct >= 80) ? ' hot' : '');
+    } else {
+      bMon.textContent = state.status === 'evolving' ? '🖥️ 训练监控' : '🖥️ 监控';
+      bMon.className = 'btn mon-btn' + (state.status === 'evolving' ? ' hot' : '');
+    }
+  }
+  const evoBanner = document.getElementById('evoBanner');
+  if(state.status === 'evolving'){
+    const es = state.evolve_status || {};
+    const elTxt = state.evolve_started_ts ? `（已耗时 ${fmtElapsed(Date.now()/1000 - state.evolve_started_ts)}）` : '';
+    evoBanner.style.display = 'flex';
+    evoBanner.innerHTML = `<strong>🧬 正在自我进化（第 ${es.generation || ((state.generation||0)+1)} 代）${elTxt}</strong><span>${esc(es.detail || '正在释放显存准备进化...')}</span><button class="btn" style="margin-left:auto;padding:3px 10px;font-size:12px;border-color:#a78bfa;color:#ede9fe;flex-shrink:0" onclick="openMonitor('evolve')">📟 看实时监控与日志</button>`;
+  } else {
+    evoBanner.style.display = 'none';
+  }
+  document.getElementById('bPause').textContent = state.paused ? '继续' : '暂停';
+
+  const ownerNow = isOwner();
+  document.body.classList.toggle('viewer-mode', !ownerNow);
+  const bAuth = document.getElementById('bAuth');
+  if(bAuth){
+    bAuth.className = 'btn ' + (ownerNow ? 'auth-unlocked' : 'auth-locked');
+    bAuth.textContent = ownerNow ? '🔓 屋主已解锁' : '👀 围观 · 🔑 屋主登录';
+  }
+  const jInp = document.getElementById('jarInp');
+  if(jInp) jInp.placeholder = ownerNow ? '蹲在生态瓶旁边跟它说句话...' : '公开围观中 · 点右上角「屋主登录」解锁对话';
+  const cInp = document.getElementById('inp');
+  if(cInp) cInp.placeholder = ownerNow ? '跟它说点什么...' : '公开围观中 · 点右上角「屋主登录」解锁对话';
+  const fInp = document.getElementById('customFruitInp');
+  if(fInp) fInp.placeholder = ownerNow ? '丢一颗自定义灵感果...' : '屋主解锁后可投喂灵感果...';
+
+  const wu = state.web_usage;
+  if(wu) document.getElementById('webPill').textContent = wu.enabled ? `联网 搜:${wu.search} 抓:${wu.fetch} / ${wu.cap}` : '联网未开';
+  const du = state.dsh_usage;
+  if(du) document.getElementById('dshPill').textContent = du.enabled ? `🤖 dsh ${du.calls}/${du.cap}` : '🤖 dsh未装';
+
+  // Terrarium overlays & badges
+  const vt = m.vitals || {};
+  const vBadge = document.getElementById('jarVitalBadge');
+  if(vBadge){
+    const eng = Math.round(vt.energy != null ? vt.energy : 72);
+    const tier = vt.tier || 'thriving';
+    vBadge.className = 'jar-badge clickable vital-' + tier;
+    vBadge.textContent = vt.is_hibernating
+      ? `💤 饿晕休眠 ${vt.hibernate_remaining_s || 0}s`
+      : (tier === 'critical'
+          ? `🔴 濒危 ${eng}%${vt.can_use_dsh === false ? ' · dsh锁' : ''}`
+          : (tier === 'hungry' ? `🟠 饥饿 ${eng}%` : `⚡ 体力 ${eng}%`));
+  }
+  const actGoal = (m.goals || []).find(g => g.status === 'active');
+  document.getElementById('jarGoalBadge').textContent = actGoal
+    ? `🎯 ${actGoal.text}`
+    : '🌱 暂无固定课题，随兴漫游';
+  document.getElementById('jarLoveBadge').textContent = `💛 亲密度 ${m.affection || 0}`;
+  const imgs = (state.lab_files || []).filter(f => f.kind === 'image');
+  document.getElementById('galleryBtn').textContent = `🖼️ 画廊 (${imgs.length})`;
+  updateLivePrairieClocks();
+  syncTerrariumState(state);
+  if(viewMode === 'terrarium'){
+    renderDeskDrives(m);
+    renderJarSide();
+  } else {
+    renderConsolePanels(m);
+  }
+
+  // Update engineering drawer
+  document.getElementById('drawerBody').innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="pill">当前权重：${esc(state.version)}</span>
+      <span class="pill">运行模式：${esc(state.status)}</span>
+      <span class="pill">单牛统计：自己 ${m.counts.student||0} / 老师 ${m.counts.teacher||0} / 防重复 ${m.counts.fallback||0}</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn" onclick="triggerCompact()">🧠 立即让 dsh 压缩记忆与对话</button>
+      <button class="btn" onclick="triggerSleep('light')">手动触发浅睡眠（归档+压缩）</button>
+      <button class="btn" onclick="triggerSleep('normal')">手动触发普通睡眠（提炼经验）</button>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:12px;background:#0d1117;padding:8px 10px;border-radius:8px">
+      <strong>🧠 dsh 自动压缩状态：</strong>
+      已执行 ${(m.compaction && m.compaction.count) || 0} 次${(m.compaction && m.compaction.tick) ? `（上次第 #${m.compaction.tick} 拍 · ${esc(m.compaction.reason || '')}）` : '（待首次自动触发）'}<br/>
+      ${(m.compaction && m.compaction.owner_summary) ? `• 屋主长期印象：${esc(m.compaction.owner_summary)}<br/>` : ''}
+      ${(m.compaction && m.compaction.fresh_spark) ? `• 换脑新灵感：${esc(m.compaction.fresh_spark)}` : ''}
+    </div>
+    <div><strong>单只小牛经验准则（instincts.md）：</strong><pre style="background:#0d1117;padding:8px;border-radius:8px;white-space:pre-wrap;font-size:12px">${esc(m.instincts || '（尚未睡眠提炼）')}</pre></div>
+    ${renderEvoHistory(state.evolution_history)}
+    ${renderAB(state.ab_scores)}
+  `;
+}
+
+function renderDeskDrives(m){
+  const ds = m.desires || {};
+  const last = (m.history && m.history.length) ? m.history[m.history.length - 1] : null;
+  const actLive = m.activity || {};
+  let cap = '🌱 正在苔藓地里漫步';
+  if(state.paused) cap = '💤 蜷在苔藓垫子上小憩';
+  else if(state.status === 'evolving') cap = '🧬 进化星光环绕中...';
+  else if(actLive.stage === 'dsh_working') cap = `🤝 正和 dsh 搭档一起干活：${actLive.detail || ''}`;
+  else if(actLive.stage === 'searching') cap = `🔭 正举着望远镜看外面：${actLive.detail || ''}`;
+  else if(actLive.stage === 'teacher') cap = '🦉 老师在窗外递了张灵感小纸条';
+  else if(last){
+    const d = describeAction(last.kind, last.body);
+    cap = `${d.icon} 刚${d.text}`;
+  }
+  const vt = m.vitals || {};
+  const engPct = Math.round(vt.energy != null ? vt.energy : 72);
+  const engCol = engPct < 28 ? '#f87171' : (engPct < 55 ? '#f5b942' : '#4ade80');
+  const bars = [
+    ['⚡', engPct, engCol, '生存体力'],
+    ['🚨', Math.round((ds.survival_urge||0)*100), '#f87171', '求生欲'],
+    ['🧬', Math.round((ds.growth_urge||0)*100), '#c084fc', '变强欲'],
+    ['🤝', Math.round((ds.collab_urge||0)*100), '#f29d8d', '找搭档'],
+    ['🧭', Math.round((ds.wanderlust||0)*100), '#8ecae6', '逛网欲'],
+    ['💬', Math.round((ds.share_urge||0)*100), '#8fd19e', '倾诉欲'],
+  ];
+  document.getElementById('deskDrives').innerHTML =
+    `<span class="desk-act" title="${esc(cap)}">${esc(cap)}</span>` +
+    bars.map(([ic, pct, col, name]) =>
+      `<span class="mini-bar-wrap" title="${name} ${pct}%"><span>${ic}</span><span class="mini-bar"><div style="width:${pct}%;background:${col}"></div></span></span>`
+    ).join('');
+}
+
+function renderConsolePanels(m){
+  document.getElementById('tChatMe').className = rightTab === 'me' ? 'active' : '';
+  document.getElementById('tChatDsh').className = rightTab === 'dsh' ? 'active' : '';
+  document.getElementById('tChatDsh').textContent = `🤖 它和 dsh 聊${(state.dsh_chat||[]).length ? ' (' + state.dsh_chat.length + ')' : ''}`;
+  document.getElementById('quickBar').style.display = rightTab === 'me' ? 'flex' : 'none';
+  document.getElementById('chatForm').style.display = rightTab === 'me' ? 'flex' : 'none';
+
+  renderMoodBar(m);
+  document.getElementById('leftTitle').textContent = '小牛的内心戏与日常';
+  document.getElementById('leftSub').textContent = '最新动态在最上面 · 点开灰字可看它读到的网页或文件全文';
+  const hist = (m.history || []).slice(-25).reverse();
+  const sSig = 'S:' + m.tick + ':' + (hist.length ? hist[0].tick : 0);
+  if(sSig !== lastStreamSig){
+    document.getElementById('stream').innerHTML = hist.length
+      ? hist.map(renderStepCard).join('')
+      : '<div class="chat-empty">小牛刚醒来，正在打量工作区...</div>';
+    lastStreamSig = sSig;
+  }
+  const goals = (m.goals || []).map(g => `• ${g.text}（已攒证据 ${(g.evidence||[]).length} 条）`).join('\n');
+  const mem = (m.memory || '').trim();
+  const nbSig = 'NB:' + goals.length + ':' + mem.length;
+  document.getElementById('notebook').style.display = 'block';
+  if(nbSig !== lastNotebookSig){
+    document.getElementById('notebook').innerHTML = `
+      <details>
+        <summary>📓 它的小本本（目标 ${(m.goals||[]).length} 个 · 笔记 ${mem ? mem.split('\n').length : 0} 条）</summary>
+        ${goals ? `<pre>【惦记的目标】\n${esc(goals)}</pre>` : '<pre style="color:var(--muted)">还没立下长期目标</pre>'}
+        ${mem ? `<pre>【随手记的笔记】\n${esc(mem)}</pre>` : ''}
+      </details>`;
+    lastNotebookSig = nbSig;
+  }
+  renderChat(m.chat || []);
+  document.getElementById('typing').innerHTML = m.pending > 0 ? pendingReplyHtml(m.pending) : '';
+}
+
+function renderChat(list){
+  const el = document.getElementById('chat');
+  if(rightTab === 'dsh'){
+    document.getElementById('rightTitle').textContent = '围观小牛与 dsh 搭档对话';
+    document.getElementById('rightSub').textContent = '小牛可以给 dsh 派写代码/调研任务，或者像朋友一样跟它讨论问题';
+    const dlist = state.dsh_chat || [];
+    const sig = 'DSH:' + dlist.length + ':' + (dlist.length ? dlist[dlist.length - 1].ts : 0);
+    if(sig === lastChatSig) return;
+    if(!dlist.length){
+      el.innerHTML = '<div class="chat-empty">小牛还没找 dsh 搭档搭过话。</div>';
+      lastChatSig = sig;
+      return;
+    }
+    el.innerHTML = dlist.map(d => {
+      const tools = (d.tools && d.tools.length) ? ` · 工具: ${esc(d.tools.join(', '))}` : '';
+      return `
+        <div class="msg-wrap hose">
+          <div class="msg-meta">🐮 小牛 → dsh · 第 #${d.tick || 0} 拍</div>
+          <div class="bubble" style="background:#1e3a5f">${esc(d.ask)}</div>
+        </div>
+        <div class="msg-wrap creature">
+          <div class="msg-meta">🤖 dsh 搭档 (${d.elapsed || 0}s${tools})</div>
+          <div class="bubble" style="white-space:pre-wrap">${esc(d.reply)}</div>
+        </div>`;
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+    lastChatSig = sig;
+    return;
+  }
+  document.getElementById('rightTitle').textContent = '和小牛聊两句';
+  document.getElementById('rightSub').textContent = '这里像微信一样，只显示你发的消息和它真正开口说的话';
+  const sig = 'S:' + list.length + ':' + (list.length ? list[list.length - 1].text : '');
+  const nearBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 80;
+  if(!list.length){
+    el.innerHTML = '<div class="chat-empty">还没有对话记录。<br/>点下面快捷问题，或者直接打字跟它聊两句吧 👇</div>';
+    lastChatSig = sig;
+    return;
+  }
+  el.innerHTML = list.map(c => {
+    const who = c.role === 'hose' ? '你' : '🐮 小牛';
+    return `
+      <div class="msg-wrap ${c.role}">
+        <div class="msg-meta">${who} · 第 #${c.tick} 拍</div>
+        <div class="bubble">${esc(c.text)}</div>
+      </div>`;
+  }).join('');
+  if(sig !== lastChatSig || nearBottom) el.scrollTop = el.scrollHeight;
+  lastChatSig = sig;
+}
+
+// =========================================================================
+// 🌿 HAND-CRAFTED LIVING GLASS TERRARIUM ENGINE (60fps Canvas2D)
+// =========================================================================
+const canvas = document.getElementById('jarCanvas');
+const ctx = canvas.getContext('2d');
+let CW = 800, CH = 540, DPR = 1;
+
+function resizeCanvas(){
+  const wrap = document.getElementById('canvasWrap');
+  if(!wrap) return;
+  const r = wrap.getBoundingClientRect();
+  CW = Math.max(260, r.width);
+  CH = Math.max(240, r.height);
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(CW * DPR);
+  canvas.height = Math.round(CH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', () => { if(viewMode === 'terrarium') resizeCanvas(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if(viewMode === 'terrarium') resizeCanvas(); }, 180); });
+
+// Deterministic seeded decorations so botanical elements never jump on resize
+const PEBBLES = Array.from({length: 28}, (_, i) => ({
+  t: (i + 0.5) / 28,
+  rx: 8 + ((i * 19) % 13),
+  ry: 5 + ((i * 7) % 6),
+  dy: ((i * 13) % 14) - 5,
+  col: ['#6f6458','#877a6c','#5c544b','#9b8d7c','#786f64'][i % 5],
+  ang: ((i * 37) % 100) / 100 * Math.PI,
+}));
+const FIREFLIES = Array.from({length: 22}, (_, i) => ({
+  u: 0.22 + ((i * 29) % 56) / 100,
+  v: 0.25 + ((i * 17) % 45) / 100,
+  vx: (((i * 11) % 20) - 10) * 0.00012,
+  vy: (((i * 23) % 20) - 10) * 0.00010,
+  r: 1.4 + (i % 3) * 0.9,
+  phase: i * 1.17,
+  warm: i % 3 !== 0,
+}));
+const CLOVERS = Array.from({length: 14}, (_, i) => ({
+  u: 0.16 + ((i * 19) % 68) / 100,
+  h: 9 + (i % 4) * 4,
+  phase: i * 0.9,
+}));
+
+const jarWorld = {
+  tick: 0,
+  paused: false,
+  evolving: false,
+  activityStage: 'idle',
+  lastSource: 'student',
+  lastKind: '',
+  lastBody: '',
+  lastMind: '',
+  lastSay: '',
+  lastTickTs: 0,
+  lastSignals: [],
+  boredom: 0.2,
+  // Calf physics (normalized inside jar: u in [0.22..0.78], v in [0.64..0.77])
+  calf: {
+    u: 0.48, v: 0.72,
+    tu: 0.48, tv: 0.72,
+    facing: 1,
+    walkPhase: 0,
+    blinkT: 2.2,
+    blinkDur: 0,
+    petAnim: 0,
+    knockAnim: 0,
+    hopAnim: 0,
+    wanderTimer: 4,
+  },
+  calfTargetMode: 'wander',
+  dshAlpha: 0,
+  dshActive: false,
+  teacherAlpha: 0,
+  teacherActive: false,
+  // Easel latest PNG
+  easelUrl: '',
+  easelImg: null,
+  easelName: '',
+  // Dropped fruit in jar
+  fruit: null, // {emoji, label, u, v, vy, ttl, localDrop}
+  // Visual transient effects
+  ripples: [],   // {x, y, r, maxR, alpha}
+  hearts: [],    // {x, y, vy, vx, alpha, char, size}
+  wisps: [],     // {x, y, vx, vy, text, alpha}
+  // Pointer tracking
+  mouse: {x: -999, y: -999, inside: false},
+  hoverZone: '',
+  // Computed bounding boxes each frame for accurate hit testing
+  geo: {cx: 400, cy: 270, jw: 440, jh: 410, calfX: 400, calfY: 320, calfR: 42, easel: null, dsh: null, desk: null, spyglass: null, jarPath: null},
+};
+
+function spawnDroppedFruit(emoji, label){
+  jarWorld.fruit = {
+    emoji: emoji || '🍎',
+    label: label || '新灵感',
+    u: 0.46 + (Math.random() - 0.5) * 0.14,
+    v: 0.16,
+    vy: 0,
+    bounces: 0,
+    ttl: 10,
+    localUntil: Date.now() + 18000,
+  };
+  jarWorld.calfTargetMode = 'fruit';
+}
+
+function syncTerrariumState(st){
+  const m = st.main;
+  const hist = m.history || [];
+  const last = hist.length ? hist[hist.length - 1] : null;
+  const prevTick = jarWorld.tick;
+  jarWorld.tick = m.tick || 0;
+  jarWorld.paused = !!st.paused;
+  jarWorld.evolving = st.status === 'evolving';
+  jarWorld.activityStage = (m.activity && m.activity.stage) || 'idle';
+  jarWorld.boredom = (m.drives && m.drives.boredom) || 0;
+
+  if(last){
+    jarWorld.lastSource = last.source || 'student';
+    jarWorld.lastKind = last.kind || '';
+    jarWorld.lastBody = last.body || '';
+    jarWorld.lastMind = last.mind || '';
+    jarWorld.lastTickTs = last.ts || 0;
+    jarWorld.lastSignals = last.signals || [];
+    if(last.kind === 'say') jarWorld.lastSay = last.body || '';
+
+    // Emit cute transient particles when a brand-new tick completes
+    if(jarWorld.tick > prevTick && prevTick > 0){
+      const g = jarWorld.geo;
+      if((last.signals || []).includes('breakthrough')){
+        jarWorld.calf.hopAnim = 1.4;
+        for(let i = 0; i < 6; i++){
+          jarWorld.hearts.push({
+            x: g.calfX + (Math.random()-0.5)*46,
+            y: g.calfY - 34,
+            vx: (Math.random()-0.5)*28,
+            vy: -32 - Math.random()*28,
+            alpha: 1, char: '✨', size: 15
+          });
+        }
+      }
+      if(last.kind === 'sh' && last.body.startsWith('world search ')){
+        const kw = last.body.slice(13).trim().slice(0, 12);
+        if(kw) jarWorld.wisps.push({x: g.cx - g.jw*0.26, y: g.cy + g.jh*0.04, vx: -12, vy: -20, text: '🔍 ' + kw, alpha: 1});
+      }
+      if(last.kind === 'note'){
+        jarWorld.wisps.push({x: g.cx - g.jw*0.16, y: g.cy + g.jh*0.18, vx: 6, vy: -22, text: '📝 记一笔', alpha: 1});
+      }
+    }
+  }
+
+  // Buddy dsh visibility: live working OR last tick was ask_dsh (within 90s)
+  const nowS = Date.now() / 1000;
+  const recentDsh = last && last.kind === 'sh' && (last.body || '').startsWith('ask_dsh') && (nowS - (last.ts || 0) < 95);
+  jarWorld.dshActive = (jarWorld.activityStage === 'dsh_working') || (jarWorld.activityStage === 'compacting') || !!recentDsh;
+
+  // Mentor owl visibility: live teacher call OR last tick was teacher (within 30s)
+  const recentTeacher = last && last.source === 'teacher' && (nowS - (last.ts || 0) < 35);
+  jarWorld.teacherActive = (jarWorld.activityStage === 'teacher') || !!recentTeacher;
+
+  // Sync dropped fruit from backend
+  const df = m.dropped_fruit;
+  const hint = m.owner_hint;
+  if(df && hint && hint.ttl > 0){
+    if(!jarWorld.fruit || jarWorld.fruit.label !== df.label){
+      jarWorld.fruit = {
+        emoji: df.emoji || '🍎',
+        label: df.label || '灵感果',
+        u: 0.45, v: 0.72, vy: 0, bounces: 2,
+        ttl: hint.ttl, localUntil: 0,
+      };
+    } else {
+      jarWorld.fruit.ttl = hint.ttl;
+    }
+  } else if(jarWorld.fruit && Date.now() > (jarWorld.fruit.localUntil || 0)){
+    jarWorld.fruit = null;
+  }
+
+  // Sync latest lab PNG for the wooden easel!
+  const imgs = (st.lab_files || []).filter(f => f.kind === 'image');
+  if(imgs.length){
+    const top = imgs[0];
+    const url = top.url + '?t=' + top.mtime;
+    if(url !== jarWorld.easelUrl){
+      jarWorld.easelUrl = url;
+      jarWorld.easelName = top.name;
+      const im = new Image();
+      im.onload = () => { jarWorld.easelImg = im; };
+      im.src = url;
+    }
+  }
+
+  // Decide Calf destination zone based on real live activity
+  if(jarWorld.evolving) jarWorld.calfTargetMode = 'evolve';
+  else if(jarWorld.paused || jarWorld.activityStage === 'resting' || jarWorld.activityStage === 'hibernating') jarWorld.calfTargetMode = 'sleep';
+  else if(jarWorld.activityStage === 'compacting') jarWorld.calfTargetMode = 'notebook';
+  else if(jarWorld.dshActive) jarWorld.calfTargetMode = 'dsh';
+  else if(jarWorld.activityStage === 'searching' || (last && last.kind === 'sh' && (last.body||'').startsWith('world '))) jarWorld.calfTargetMode = 'spyglass';
+  else if(jarWorld.activityStage === 'writing' || (last && last.kind === 'note')) jarWorld.calfTargetMode = 'notebook';
+  else if((m.pending || 0) > 0 || jarWorld.activityStage === 'speaking' || (last && last.kind === 'say' && (nowS - (last.ts||0) < 30))) jarWorld.calfTargetMode = 'front';
+  else if(jarWorld.fruit && jarWorld.calf.knockAnim <= 0) jarWorld.calfTargetMode = 'fruit';
+  else jarWorld.calfTargetMode = 'wander';
+
+  // Update crisp HTML thought/speech bubble text
+  const bEl = document.getElementById('cowBubble');
+  const tEl = document.getElementById('cbTag');
+  const txtEl = document.getElementById('cbTxt');
+  if(jarWorld.evolving){
+    bEl.className = 'speech-mode';
+    tEl.textContent = '🧬 进化中';
+    txtEl.textContent = '正在把最近的亲身经历揉进神经权重里...';
+  } else if(jarWorld.activityStage === 'hibernating'){
+    bEl.className = 'thought-mode';
+    tEl.textContent = '💤 饿晕休眠中';
+    txtEl.textContent = (m.activity && m.activity.detail) || '耗尽能量进入低功耗休眠，点顶部「🍞 投喂」可立即唤醒…';
+  } else if(jarWorld.paused){
+    bEl.className = 'thought-mode';
+    tEl.textContent = '💤 小憩中';
+    txtEl.textContent = '呼噜呼噜… 点玻璃或继续按钮就能叫醒我';
+  } else if(jarWorld.activityStage === 'dsh_working'){
+    bEl.className = 'speech-mode';
+    tEl.textContent = '🤝 找 dsh 搭档中';
+    txtEl.textContent = (m.activity && m.activity.detail) || '正和 dsh 凑在桌边商量实验呢...';
+  } else if(jarWorld.activityStage === 'compacting'){
+    bEl.className = 'thought-mode';
+    tEl.textContent = '🧠 dsh 帮忙整理记忆中';
+    txtEl.textContent = '正在把重复的旧笔记和聊天压缩归档，腾出空位探索新世界…';
+  } else if((m.pending || 0) > 0){
+    bEl.className = 'speech-mode';
+    tEl.textContent = '💬 听到你说话啦';
+    txtEl.textContent = '等等，我想一句好听的回你…';
+  } else if(last && last.kind === 'say' && (nowS - (last.ts || 0) < 45)){
+    bEl.className = 'speech-mode';
+    tEl.textContent = `💬 小牛开口说 · #${last.tick}`;
+    txtEl.textContent = last.body || '……';
+  } else if(last && last.mind){
+    bEl.className = 'thought-mode';
+    const srcTag = last.source === 'teacher' ? '🦉 听完灵感' : '💭 小牛心想';
+    tEl.textContent = `${srcTag} · #${last.tick}`;
+    txtEl.textContent = `「${last.mind}」`;
+  } else {
+    bEl.className = 'thought-mode';
+    tEl.textContent = '🌱 刚醒来';
+    txtEl.textContent = '好奇地打量着这个温暖的玻璃生态瓶…';
+  }
+  bEl.style.opacity = '1';
+}
+
+// Compute bottle geometry cleanly for any viewport aspect ratio
+function getJarRect(){
+  const compact = CW < 560 || CH < 380;
+  const padTop = compact ? 42 : 54;
+  const padBot = compact ? 12 : 24;
+  const availH = Math.max(180, CH - padTop - padBot);
+  const availW = Math.max(220, CW - (compact ? 18 : 44));
+  const jh = Math.min(availH * 0.95, 490);
+  const jw = Math.min(availW * (compact ? 0.94 : 0.90), jh * 1.18);
+  const cx = CW * 0.50;
+  const cy = padTop + availH * 0.52;
+  return {cx, cy, jw, jh, left: cx - jw/2, right: cx + jw/2, top: cy - jh/2, bottom: cy + jh/2};
+}
+
+// Reusable curved apothecary terrarium silhouette
+function traceBottlePath(c, g){
+  const {cx, jw, jh, top, bottom} = g;
+  const neckW = jw * 0.24;
+  const neckY = top + jh * 0.12;
+  const shoulderY = top + jh * 0.25;
+  const baseY = bottom - jh * 0.04;
+  const rx = jw * 0.49;
+
+  c.beginPath();
+  c.moveTo(cx - neckW/2, neckY);
+  c.bezierCurveTo(cx - neckW*0.58, shoulderY - jh*0.02, cx - rx, shoulderY + jh*0.02, cx - rx, cyFrom(g, 0.56));
+  c.bezierCurveTo(cx - rx, bottom - jh*0.08, cx - rx*0.72, baseY + jh*0.03, cx, baseY + jh*0.03);
+  c.bezierCurveTo(cx + rx*0.72, baseY + jh*0.03, cx + rx, bottom - jh*0.08, cx + rx, cyFrom(g, 0.56));
+  c.bezierCurveTo(cx + rx, shoulderY + jh*0.02, cx + neckW*0.58, shoulderY - jh*0.02, cx + neckW/2, neckY);
+  c.closePath();
+}
+function cyFrom(g, frac){ return g.top + g.jh * frac; }
+function uToX(g, u){ return g.left + g.jw * u; }
+function vToY(g, v){ return g.top + g.jh * v; }
+
+function drawTerrarium(dt, now){
+  const g = getJarRect();
+  jarWorld.geo.cx = g.cx;
+  jarWorld.geo.cy = g.cy;
+  jarWorld.geo.jw = g.jw;
+  jarWorld.geo.jh = g.jh;
+
+  ctx.clearRect(0, 0, CW, CH);
+
+  // 1. Warm desk-lamp halo & wooden study tabletop
+  const deskY = g.bottom - g.jh * 0.03;
+  const haloCol = tod === 'day'
+    ? ['rgba(255, 246, 214, 0.22)', 'rgba(182, 214, 170, 0.06)', 'rgba(0,0,0,0)']
+    : (tod === 'dusk'
+      ? ['rgba(255, 178, 108, 0.24)', 'rgba(218, 128, 76, 0.08)', 'rgba(0,0,0,0)']
+      : ['rgba(255, 206, 132, 0.20)', 'rgba(168, 126, 78, 0.06)', 'rgba(0,0,0,0)']);
+  const halo = ctx.createRadialGradient(g.cx, g.cy - g.jh*0.08, g.jw*0.06, g.cx, g.cy, g.jw*0.92);
+  halo.addColorStop(0, haloCol[0]);
+  halo.addColorStop(0.55, haloCol[1]);
+  halo.addColorStop(1, haloCol[2]);
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, CW, CH);
+
+  // Wooden desk surface
+  const woodG = ctx.createLinearGradient(0, deskY - 8, 0, CH);
+  woodG.addColorStop(0, '#3a2b1f');
+  woodG.addColorStop(0.18, '#2d2117');
+  woodG.addColorStop(1, '#1e1610');
+  ctx.fillStyle = woodG;
+  ctx.fillRect(0, deskY - 8, CW, CH - deskY + 10);
+  ctx.strokeStyle = 'rgba(255, 222, 175, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, deskY - 8);
+  ctx.lineTo(CW, deskY - 8);
+  ctx.stroke();
+
+  // Soft bottle contact shadow on walnut wood
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 5, 3, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(g.cx, g.bottom + g.jh*0.005, g.jw*0.39, g.jh*0.042, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 2. Teacher Mentor Firefly-Owl hovering gently outside upper-left glass
+  jarWorld.teacherAlpha += ((jarWorld.teacherActive ? 1 : 0) - jarWorld.teacherAlpha) * Math.min(1, dt * 3);
+  if(jarWorld.teacherAlpha > 0.02){
+    drawMentorOwl(g.left - g.jw*0.04, g.top + g.jh*0.24 + Math.sin(now*2.1)*6, jarWorld.teacherAlpha, now);
+  }
+
+  // 3. INSIDE THE GLASS BOTTLE (clipped cleanly!)
+  ctx.save();
+  traceBottlePath(ctx, g);
+  ctx.clip();
+
+  // 3a. Inner bottle atmosphere gradient
+  const skyG = ctx.createLinearGradient(g.cx, g.top, g.cx, g.bottom);
+  if(tod === 'day'){
+    skyG.addColorStop(0, 'rgba(232, 245, 224, 0.34)');
+    skyG.addColorStop(0.55, 'rgba(182, 219, 185, 0.18)');
+    skyG.addColorStop(1, 'rgba(72, 102, 74, 0.25)');
+  } else if(tod === 'dusk'){
+    skyG.addColorStop(0, 'rgba(255, 198, 138, 0.24)');
+    skyG.addColorStop(0.52, 'rgba(164, 114, 92, 0.18)');
+    skyG.addColorStop(1, 'rgba(56, 48, 42, 0.35)');
+  } else {
+    skyG.addColorStop(0, 'rgba(76, 95, 128, 0.24)');
+    skyG.addColorStop(0.52, 'rgba(54, 72, 68, 0.18)');
+    skyG.addColorStop(1, 'rgba(34, 44, 34, 0.36)');
+  }
+  ctx.fillStyle = skyG;
+  ctx.fillRect(g.left, g.top, g.jw, g.jh);
+
+  // Subtle warm sunbeam / lamplight shaft inside jar
+  ctx.save();
+  const beam = ctx.createLinearGradient(g.left + g.jw*0.22, g.top, g.left + g.jw*0.65, g.bottom*0.82);
+  beam.addColorStop(0, tod === 'day' ? 'rgba(255, 250, 220, 0.18)' : 'rgba(255, 215, 148, 0.14)');
+  beam.addColorStop(1, 'rgba(255, 220, 160, 0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(g.cx - g.jw*0.14, g.top + g.jh*0.10);
+  ctx.lineTo(g.cx + g.jw*0.10, g.top + g.jh*0.10);
+  ctx.lineTo(g.cx + g.jw*0.36, g.bottom);
+  ctx.lineTo(g.cx - g.jw*0.22, g.bottom);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Tiny night stars / warm dust inside upper dome
+  if(tod !== 'day'){
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.45)';
+    for(let i = 0; i < 12; i++){
+      const sx = g.left + g.jw*(0.24 + ((i*31)%52)/100);
+      const sy = g.top + g.jh*(0.20 + ((i*17)%25)/100);
+      const tw = 0.4 + 0.6 * Math.sin(now * 2.2 + i * 1.7);
+      ctx.globalAlpha = tw * 0.55;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.1 + (i % 2)*0.6, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 3b. Background swaying ferns along left & right glass walls
+  drawFern(uToX(g, 0.14), vToY(g, 0.72), g.jh*0.28, -0.35, now, '#4d7f56');
+  drawFern(uToX(g, 0.20), vToY(g, 0.71), g.jh*0.21, -0.18, now + 1.2, '#679c68');
+  drawFern(uToX(g, 0.87), vToY(g, 0.72), g.jh*0.26, 0.36, now + 0.7, '#4a7a53');
+  drawFern(uToX(g, 0.81), vToY(g, 0.73), g.jh*0.19, 0.16, now + 2.1, '#689e69');
+
+  // 3c. Layered botanical substrate: pebbles -> rich soil -> lush undulating moss
+  // Drainage pebbles layer
+  ctx.fillStyle = '#332922';
+  ctx.fillRect(g.left, vToY(g, 0.84), g.jw, g.jh*0.20);
+  for(const p of PEBBLES){
+    const px = g.left + g.jw * (0.06 + p.t * 0.88);
+    const py = vToY(g, 0.925) + p.dy * (g.jh / 440);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(p.ang);
+    ctx.fillStyle = p.col;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.rx*(g.jw/460), p.ry*(g.jh/420), 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Soil stratum
+  const soilG = ctx.createLinearGradient(0, vToY(g, 0.74), 0, vToY(g, 0.90));
+  soilG.addColorStop(0, '#5a3f2d');
+  soilG.addColorStop(0.55, '#463022');
+  soilG.addColorStop(1, '#312219');
+  ctx.fillStyle = soilG;
+  ctx.beginPath();
+  ctx.moveTo(g.left, vToY(g, 0.75));
+  ctx.bezierCurveTo(uToX(g, 0.30), vToY(g, 0.71), uToX(g, 0.65), vToY(g, 0.79), g.right, vToY(g, 0.74));
+  ctx.lineTo(g.right, vToY(g, 0.89));
+  ctx.bezierCurveTo(uToX(g, 0.70), vToY(g, 0.91), uToX(g, 0.30), vToY(g, 0.87), g.left, vToY(g, 0.90));
+  ctx.closePath();
+  ctx.fill();
+
+  // Lush rolling moss carpet (back mound + bright foreground meadow)
+  const mossBack = ctx.createLinearGradient(0, vToY(g, 0.64), 0, vToY(g, 0.80));
+  mossBack.addColorStop(0, '#5a8e58');
+  mossBack.addColorStop(1, '#3b643d');
+  ctx.fillStyle = mossBack;
+  ctx.beginPath();
+  ctx.moveTo(g.left, vToY(g, 0.72));
+  ctx.bezierCurveTo(uToX(g, 0.25), vToY(g, 0.63), uToX(g, 0.44), vToY(g, 0.66), uToX(g, 0.56), vToY(g, 0.69));
+  ctx.bezierCurveTo(uToX(g, 0.72), vToY(g, 0.63), uToX(g, 0.86), vToY(g, 0.65), g.right, vToY(g, 0.72));
+  ctx.lineTo(g.right, vToY(g, 0.81));
+  ctx.lineTo(g.left, vToY(g, 0.81));
+  ctx.closePath();
+  ctx.fill();
+
+  const mossFront = ctx.createLinearGradient(0, vToY(g, 0.68), 0, vToY(g, 0.84));
+  mossFront.addColorStop(0, '#7cb46f');
+  mossFront.addColorStop(0.55, '#598d52');
+  mossFront.addColorStop(1, '#3b5f38');
+  ctx.fillStyle = mossFront;
+  ctx.beginPath();
+  ctx.moveTo(g.left, vToY(g, 0.75));
+  ctx.bezierCurveTo(uToX(g, 0.26), vToY(g, 0.70), uToX(g, 0.52), vToY(g, 0.72), uToX(g, 0.76), vToY(g, 0.70));
+  ctx.bezierCurveTo(uToX(g, 0.88), vToY(g, 0.71), uToX(g, 0.95), vToY(g, 0.73), g.right, vToY(g, 0.76));
+  ctx.lineTo(g.right, vToY(g, 0.82));
+  ctx.bezierCurveTo(uToX(g, 0.68), vToY(g, 0.84), uToX(g, 0.34), vToY(g, 0.81), g.left, vToY(g, 0.82));
+  ctx.closePath();
+  ctx.fill();
+
+  // Tiny shimmering dew pond in front-center meadow
+  ctx.save();
+  const pondX = uToX(g, 0.53), pondY = vToY(g, 0.795);
+  const pondG = ctx.createRadialGradient(pondX - 6, pondY - 2, 2, pondX, pondY, g.jw*0.09);
+  pondG.addColorStop(0, 'rgba(180, 232, 224, 0.62)');
+  pondG.addColorStop(1, 'rgba(72, 134, 128, 0.45)');
+  ctx.fillStyle = pondG;
+  ctx.beginPath();
+  ctx.ellipse(pondX, pondY, g.jw*0.085, g.jh*0.022, -0.04, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 250, 230, 0.32)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(pondX - 5 + Math.sin(now*1.6)*3, pondY - 1, g.jw*0.032, g.jh*0.006, 0, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Cute swaying clover sprouts & glowing mushrooms
+  for(const cl of CLOVERS){
+    const cx0 = uToX(g, cl.u);
+    const cy0 = vToY(g, 0.735 + Math.sin(cl.u * 8) * 0.015);
+    const sway = Math.sin(now * 1.9 + cl.phase) * 2.5;
+    ctx.strokeStyle = '#6da662';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx0, cy0);
+    ctx.quadraticCurveTo(cx0 + sway*0.5, cy0 - cl.h*0.5, cx0 + sway, cy0 - cl.h);
+    ctx.stroke();
+    ctx.fillStyle = '#9cd084';
+    ctx.beginPath();
+    ctx.arc(cx0 + sway - 2.2, cy0 - cl.h, 2.2, 0, Math.PI*2);
+    ctx.arc(cx0 + sway + 2.2, cy0 - cl.h, 2.2, 0, Math.PI*2);
+    ctx.fill();
+  }
+  drawMushroom(uToX(g, 0.17), vToY(g, 0.745), 11, '#e88b72', now);
+  drawMushroom(uToX(g, 0.21), vToY(g, 0.762), 7.5, '#f4c675', now + 1.5);
+  drawMushroom(uToX(g, 0.84), vToY(g, 0.758), 9, '#e58e78', now + 0.8);
+
+  // 3d. 4 REAL FUNCTIONAL LANDMARKS INSIDE THE JAR
+  // Landmark 1: Brass Spyglass on left ledge
+  const spX = uToX(g, 0.24), spY = vToY(g, 0.675);
+  jarWorld.geo.spyglass = {x: spX, y: spY, r: 22};
+  drawSpyglass(spX, spY, g.jh/440, jarWorld.calfTargetMode === 'spyglass', now);
+
+  // Landmark 2: Stitched Notebook on flat stone
+  const nbX = uToX(g, 0.34), nbY = vToY(g, 0.758);
+  drawNotebookProp(nbX, nbY, g.jh/440, jarWorld.calfTargetMode === 'notebook', now);
+
+  // Landmark 3: Acorn-Stump Tinkering Desk + Buddy `dsh`
+  const dkX = uToX(g, 0.67), dkY = vToY(g, 0.695);
+  jarWorld.geo.desk = {x: dkX, y: dkY, r: 30};
+  drawTinkeringDesk(dkX, dkY, g.jh/440, jarWorld.dshActive, now);
+
+  // Buddy `dsh` robot fades/bounces in right beside the tinkering desk!
+  jarWorld.dshAlpha += ((jarWorld.dshActive ? 1 : 0) - jarWorld.dshAlpha) * Math.min(1, dt * 3.5);
+  if(jarWorld.dshAlpha > 0.02){
+    const dshX = dkX + g.jw*0.068, dshY = dkY - g.jh*0.055 + Math.sin(now*3.4)*3.5;
+    jarWorld.geo.dsh = {x: dshX, y: dshY, r: 26};
+    drawBuddyDsh(dshX, dshY, g.jh/440, jarWorld.dshAlpha, jarWorld.activityStage === 'dsh_working', now);
+  } else {
+    jarWorld.geo.dsh = null;
+  }
+
+  // Landmark 4: Tiny Wooden Easel showing REAL latest PNG from playground/dsh_lab/
+  const eaX = uToX(g, 0.805), eaY = vToY(g, 0.69);
+  jarWorld.geo.easel = {x: eaX, y: eaY, w: 46*(g.jh/440), h: 52*(g.jh/440)};
+  drawEasel(eaX, eaY, g.jh/440, jarWorld.hoverZone === 'easel', now);
+
+  // 3e. Active Dropped Topic Fruit resting/bouncing on moss!
+  if(jarWorld.fruit){
+    updateAndDrawFruit(g, dt, now);
+  }
+
+  // 3f. THE STAR: Hand-Drawn Adorable Little Calf (`小牛`)!
+  updateCalfPhysics(dt, now);
+  const calfX = uToX(g, jarWorld.calf.u);
+  const calfY = vToY(g, jarWorld.calf.v);
+  const calfScale = Math.max(0.75, Math.min(1.22, g.jh / 410));
+  jarWorld.geo.calfX = calfX;
+  jarWorld.geo.calfY = calfY - 12 * calfScale;
+  jarWorld.geo.calfR = 38 * calfScale;
+
+  // Evolution stardust ring if evolving
+  if(jarWorld.evolving){
+    drawEvolutionHalo(calfX, calfY - 14*calfScale, 46*calfScale, now);
+  }
+  drawLittleCalf(calfX, calfY, calfScale, now);
+
+  // 3g. Floating Firefly Thought-Motes inside jar
+  updateAndDrawFireflies(g, dt, now);
+
+  // 3h. Transient Wisps & Hearts inside jar
+  for(let i = jarWorld.wisps.length - 1; i >= 0; i--){
+    const w = jarWorld.wisps[i];
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    w.alpha -= dt * 0.28;
+    if(w.alpha <= 0){ jarWorld.wisps.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, w.alpha);
+    ctx.font = '600 12px -apple-system, PingFang SC, sans-serif';
+    ctx.fillStyle = '#fff3d6';
+    ctx.fillText(w.text, w.x, w.y);
+    ctx.restore();
+  }
+  for(let i = jarWorld.hearts.length - 1; i >= 0; i--){
+    const h = jarWorld.hearts[i];
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    h.alpha -= dt * 0.82;
+    if(h.alpha <= 0){ jarWorld.hearts.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, h.alpha);
+    ctx.font = `${h.size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(h.char, h.x, h.y);
+    ctx.restore();
+  }
+
+  // Warm bottom glass condensation glow
+  const mist = ctx.createLinearGradient(0, vToY(g, 0.78), 0, g.bottom);
+  mist.addColorStop(0, 'rgba(255, 240, 215, 0)');
+  mist.addColorStop(1, 'rgba(255, 240, 215, 0.08)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(g.left, vToY(g, 0.78), g.jw, g.jh*0.25);
+
+  ctx.restore(); // END jar clip
+
+  // 4. GLASS VESSEL HIGHLIGHTS, RIM, CORK STOPPER & TICK TAG
+  drawGlassOverlayAndCork(g, now);
+
+  // 5. Glass Knock Ripples (on glass exterior)
+  for(let i = jarWorld.ripples.length - 1; i >= 0; i--){
+    const rp = jarWorld.ripples[i];
+    rp.r += dt * 115;
+    rp.alpha -= dt * 1.35;
+    if(rp.alpha <= 0){ jarWorld.ripples.splice(i, 1); continue; }
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 236, 198, ${rp.alpha * 0.75})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 248, 230, ${rp.alpha * 0.4})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rp.r * 0.62, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. Position crisp HTML thought/speech bubble cleanly above 小牛
+  const bEl = document.getElementById('cowBubble');
+  if(bEl && bEl.style.opacity !== '0'){
+    const halfW = Math.min(CW * 0.46, Math.max(100, (bEl.offsetWidth || 200) / 2 + 8));
+    const bx = Math.max(halfW, Math.min(CW - halfW, calfX));
+    const minTop = CW < 560 ? 64 : 82;
+    const by = Math.max(minTop, calfY - (CW < 560 ? 50 : 62) * calfScale);
+    bEl.style.left = bx.toFixed(1) + 'px';
+    bEl.style.top = by.toFixed(1) + 'px';
+  }
+}
+
+function drawFern(x, y, len, tilt, now, color){
+  ctx.save();
+  ctx.translate(x, y);
+  const sway = Math.sin(now * 1.3 + x * 0.02) * 0.06;
+  ctx.rotate(tilt + sway);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len*0.18, -len*0.52, 0, -len);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  for(let i = 1; i <= 7; i++){
+    const f = i / 8;
+    const lx = len*0.14 * Math.sin(f * Math.PI);
+    const ly = -len * f;
+    const sz = (1 - f*0.55) * 8.5;
+    ctx.beginPath();
+    ctx.ellipse(lx - sz*0.7, ly, sz, sz*0.38, -0.45, 0, Math.PI*2);
+    ctx.ellipse(lx + sz*0.7, ly, sz, sz*0.38, 0.45, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMushroom(x, y, sz, capCol, now){
+  ctx.save();
+  ctx.translate(x, y);
+  // Subtle glow aura
+  const gl = ctx.createRadialGradient(0, -sz*0.8, 1, 0, -sz*0.8, sz*1.9);
+  gl.addColorStop(0, 'rgba(255, 224, 158, 0.28)');
+  gl.addColorStop(1, 'rgba(255, 224, 158, 0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.arc(0, -sz*0.8, sz*1.9, 0, Math.PI*2);
+  ctx.fill();
+
+  // Stem
+  ctx.fillStyle = '#f2e3cc';
+  ctx.strokeStyle = '#4c392b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-sz*0.24, -sz*0.85, sz*0.48, sz*0.95, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cap
+  ctx.fillStyle = capCol;
+  ctx.beginPath();
+  ctx.ellipse(0, -sz*0.88, sz*0.88, sz*0.56, 0, Math.PI, Math.PI*2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cream spots
+  ctx.fillStyle = 'rgba(255, 248, 232, 0.85)';
+  ctx.beginPath();
+  ctx.arc(-sz*0.32, -sz*1.05, sz*0.14, 0, Math.PI*2);
+  ctx.arc(sz*0.22, -sz*1.16, sz*0.11, 0, Math.PI*2);
+  ctx.arc(sz*0.45, -sz*0.96, sz*0.09, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSpyglass(x, y, sc, active, now){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  // Tripod legs
+  ctx.strokeStyle = '#6f5137';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -8); ctx.lineTo(-9, 14);
+  ctx.moveTo(0, -8); ctx.lineTo(8, 14);
+  ctx.moveTo(0, -8); ctx.lineTo(0, 16);
+  ctx.stroke();
+  // Brass barrel aiming upper-left out the glass
+  const nod = active ? Math.sin(now*3.2)*0.12 : 0;
+  ctx.rotate(-0.48 + nod);
+  ctx.fillStyle = '#d7a85d';
+  ctx.strokeStyle = '#4b3420';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-16, -13, 28, 7.5, 3);
+  ctx.fill();
+  ctx.stroke();
+  // Glass lens glint
+  ctx.fillStyle = active ? '#b9f3ff' : '#8ac4d0';
+  ctx.beginPath();
+  ctx.ellipse(-16, -9.2, 2.5, 4.2, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawNotebookProp(x, y, sc, active, now){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  // Flat moss stone
+  ctx.fillStyle = '#756b60';
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 19, 7, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Open little cream journal
+  ctx.fillStyle = '#fff5df';
+  ctx.strokeStyle = '#5b422e';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-12, -5, 12, 10, 2);
+  ctx.roundRect(0, -5, 12, 10, 2);
+  ctx.fill();
+  ctx.stroke();
+  // Tiny feather quill
+  ctx.save();
+  ctx.translate(8, -2);
+  ctx.rotate(active ? -0.35 + Math.sin(now*10)*0.22 : -0.5);
+  ctx.strokeStyle = '#e7c27d';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(6, -14);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawTinkeringDesk(x, y, sc, active, now){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  // Stump leg
+  ctx.fillStyle = '#5c412d';
+  ctx.strokeStyle = '#382518';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-12, 0, 24, 22, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Wood-slice tabletop
+  ctx.fillStyle = '#9c714c';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 27, 9.5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c89e72';
+  ctx.beginPath();
+  ctx.ellipse(0, -1, 22, 6.8, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Tiny warm desk lamp on stump
+  ctx.strokeStyle = '#4e3927';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-14, -2); ctx.quadraticCurveTo(-17, -15, -9, -18);
+  ctx.stroke();
+  ctx.fillStyle = '#d89b4b';
+  ctx.beginPath();
+  ctx.arc(-8, -17, 5, Math.PI*0.8, Math.PI*2.1);
+  ctx.fill();
+  if(active || tod !== 'day'){
+    const lg = ctx.createRadialGradient(-8, -14, 1, -4, -6, 26);
+    lg.addColorStop(0, 'rgba(255, 228, 152, 0.55)');
+    lg.addColorStop(1, 'rgba(255, 210, 120, 0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(-4, -8, 26, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBuddyDsh(x, y, sc, alpha, working, now){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+
+  // Soft teal-mint companionship aura
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
+  aura.addColorStop(0, working ? 'rgba(130, 232, 200, 0.34)' : 'rgba(130, 232, 200, 0.16)');
+  aura.addColorStop(1, 'rgba(130, 232, 200, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 28, 0, Math.PI*2);
+  ctx.fill();
+
+  // Antenna
+  const antWig = Math.sin(now * (working ? 11 : 4)) * 2.5;
+  ctx.strokeStyle = '#534031';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.quadraticCurveTo(antWig, -22, antWig*1.3, -25);
+  ctx.stroke();
+  ctx.fillStyle = working ? '#7ef7c9' : '#f4c772';
+  ctx.beginPath();
+  ctx.arc(antWig*1.3, -26, 3.2, 0, Math.PI*2);
+  ctx.fill();
+
+  // Round warm-copper/mint body
+  ctx.fillStyle = '#dce8de';
+  ctx.strokeStyle = '#3f3025';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-14, -14, 28, 24, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Visor screen
+  ctx.fillStyle = '#243532';
+  ctx.beginPath();
+  ctx.roundRect(-10.5, -9, 21, 12, 5);
+  ctx.fill();
+
+  // Expressive glowing mint eyes
+  ctx.fillStyle = '#7bf5ca';
+  if(working){
+    ctx.beginPath();
+    ctx.arc(-4.5, -3 + Math.sin(now*8), 2.3, 0, Math.PI*2);
+    ctx.arc(4.5, -3 - Math.sin(now*8), 2.3, 0, Math.PI*2);
+    ctx.fill();
+    // Little floating code sparks!
+    ctx.fillStyle = '#ffe599';
+    ctx.font = '10px monospace';
+    ctx.fillText('✦', -20 + Math.sin(now*5)*3, -16 - (now*14)%12);
+    ctx.fillText('⚡', 14, -14 - ((now*14+6)%12));
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(-4.5, -3, 2.2, 2.8, 0, 0, Math.PI*2);
+    ctx.ellipse(4.5, -3, 2.2, 2.8, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Tiny "dsh" badge below
+  ctx.fillStyle = 'rgba(30, 24, 19, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(-13, 12, 26, 12, 6);
+  ctx.fill();
+  ctx.fillStyle = '#9ef5d4';
+  ctx.font = '700 8.5px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('dsh', 0, 20.5);
+  ctx.restore();
+}
+
+function drawEasel(x, y, sc, hovered, now){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+
+  if(hovered){
+    const hl = ctx.createRadialGradient(0, -6, 6, 0, -6, 36);
+    hl.addColorStop(0, 'rgba(255, 220, 140, 0.42)');
+    hl.addColorStop(1, 'rgba(255, 220, 140, 0)');
+    ctx.fillStyle = hl;
+    ctx.beginPath();
+    ctx.arc(0, -6, 36, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Wooden A-frame legs
+  ctx.strokeStyle = '#6c4d33';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -28); ctx.lineTo(-15, 20);
+  ctx.moveTo(0, -28); ctx.lineTo(15, 20);
+  ctx.moveTo(-18, 7); ctx.lineTo(18, 7);
+  ctx.stroke();
+
+  // Miniature framed canvas board
+  ctx.fillStyle = '#fff9ee';
+  ctx.strokeStyle = hovered ? '#f4c064' : '#563c27';
+  ctx.lineWidth = hovered ? 2.2 : 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-18, -22, 36, 28, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  if(jarWorld.easelImg && jarWorld.easelImg.complete){
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-16, -20, 32, 24, 2);
+    ctx.clip();
+    ctx.drawImage(jarWorld.easelImg, -16, -20, 32, 24);
+    ctx.restore();
+  } else {
+    // Charming mini sketch lines when no image yet
+    ctx.strokeStyle = '#7ba886';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12, -2); ctx.lineTo(-5, -12); ctx.lineTo(2, -7); ctx.lineTo(11, -15);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMentorOwl(x, y, alpha, now){
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.86;
+  ctx.translate(x, y);
+  const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+  gl.addColorStop(0, 'rgba(247, 206, 128, 0.35)');
+  gl.addColorStop(1, 'rgba(247, 206, 128, 0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.arc(0, 0, 34, 0, Math.PI*2);
+  ctx.fill();
+
+  // Gentle owl silhouette
+  ctx.fillStyle = '#c89f6b';
+  ctx.strokeStyle = '#473322';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 13, 15, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  // Round owl eyes / glasses
+  ctx.fillStyle = '#fff5dc';
+  ctx.beginPath();
+  ctx.arc(-4.5, -2, 4.2, 0, Math.PI*2);
+  ctx.arc(4.5, -2, 4.2, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#3b2818';
+  ctx.beginPath();
+  ctx.arc(-4.2, -2, 1.8, 0, Math.PI*2);
+  ctx.arc(4.8, -2, 1.8, 0, Math.PI*2);
+  ctx.fill();
+  // Beak
+  ctx.fillStyle = '#e89d42';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(-2.5, 4); ctx.lineTo(2.5, 4); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function updateAndDrawFruit(g, dt, now){
+  const f = jarWorld.fruit;
+  const floorV = 0.735;
+  if(f.v < floorV || Math.abs(f.vy) > 0.01){
+    f.vy += dt * 1.45;
+    f.v += f.vy * dt;
+    if(f.v >= floorV){
+      f.v = floorV;
+      if(f.bounces < 2){
+        f.vy = -Math.abs(f.vy) * 0.42;
+        f.bounces++;
+      } else {
+        f.vy = 0;
+      }
+    }
+  }
+  const fx = uToX(g, f.u);
+  const fy = vToY(g, f.v) + Math.sin(now * 2.8) * 1.6;
+  ctx.save();
+  // Warm golden aura around topic fruit
+  const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 24);
+  fg.addColorStop(0, 'rgba(255, 224, 142, 0.62)');
+  fg.addColorStop(1, 'rgba(255, 210, 120, 0)');
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.arc(fx, fy, 24, 0, Math.PI*2);
+  ctx.fill();
+
+  // Translucent botanical orb
+  ctx.fillStyle = 'rgba(255, 245, 222, 0.88)';
+  ctx.strokeStyle = '#e5a44d';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(fx, fy, 13, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(f.emoji, fx, fy + 1);
+
+  // Tiny floating caption
+  ctx.font = '600 10px -apple-system, PingFang SC, sans-serif';
+  ctx.fillStyle = '#fff1d4';
+  ctx.fillText(`${f.label} · 剩${f.ttl}拍`, fx, fy + 22);
+  ctx.restore();
+}
+
+function updateCalfPhysics(dt, now){
+  const c = jarWorld.calf;
+  c.petAnim = Math.max(0, c.petAnim - dt);
+  c.knockAnim = Math.max(0, c.knockAnim - dt);
+  c.hopAnim = Math.max(0, c.hopAnim - dt);
+
+  // Blinking cycle
+  c.blinkT -= dt;
+  if(c.blinkT <= 0){
+    c.blinkDur = 0.14;
+    c.blinkT = 2.6 + Math.random() * 3.4;
+  }
+  if(c.blinkDur > 0) c.blinkDur = Math.max(0, c.blinkDur - dt);
+
+  // Choose target coordinates inside bottle
+  const m = jarWorld.calfTargetMode;
+  if(c.knockAnim > 0){
+    c.tu = 0.50; c.tv = 0.755;
+  } else if(m === 'evolve'){
+    c.tu = 0.50; c.tv = 0.56;
+  } else if(m === 'sleep'){
+    c.tu = 0.44; c.tv = 0.745;
+  } else if(m === 'dsh'){
+    c.tu = 0.58; c.tv = 0.72;
+  } else if(m === 'spyglass'){
+    c.tu = 0.30; c.tv = 0.715;
+  } else if(m === 'notebook'){
+    c.tu = 0.38; c.tv = 0.75;
+  } else if(m === 'front'){
+    c.tu = 0.50; c.tv = 0.758;
+  } else if(m === 'fruit' && jarWorld.fruit){
+    c.tu = Math.min(0.72, Math.max(0.28, jarWorld.fruit.u + 0.08));
+    c.tv = 0.738;
+  } else {
+    c.wanderTimer -= dt;
+    if(c.wanderTimer <= 0){
+      c.tu = 0.30 + Math.random() * 0.40;
+      c.tv = 0.715 + Math.random() * 0.045;
+      c.wanderTimer = 3.5 + Math.random() * 4.5;
+    }
+  }
+
+  const dx = c.tu - c.u;
+  const dy = c.tv - c.v;
+  const dist = Math.hypot(dx, dy);
+  if(dist > 0.004){
+    const speed = (c.knockAnim > 0 || m === 'front') ? 0.22 : 0.11;
+    const step = Math.min(dist, speed * dt);
+    c.u += (dx / dist) * step;
+    c.v += (dy / dist) * step;
+    if(Math.abs(dx) > 0.006) c.facing = dx > 0 ? 1 : -1;
+    c.walkPhase += dt * 11;
+  } else {
+    if(m === 'dsh') c.facing = 1;
+    else if(m === 'spyglass') c.facing = -1;
+    c.walkPhase *= 0.85;
+  }
+}
+
+function drawEvolutionHalo(x, y, r, now){
+  ctx.save();
+  ctx.translate(x, y);
+  const rg = ctx.createRadialGradient(0, 0, r*0.2, 0, 0, r*1.35);
+  rg.addColorStop(0, 'rgba(196, 152, 255, 0.42)');
+  rg.addColorStop(0.6, 'rgba(247, 206, 128, 0.20)');
+  rg.addColorStop(1, 'rgba(196, 152, 255, 0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(0, 0, r*1.35, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(235, 205, 255, 0.7)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 6]);
+  ctx.rotate(now * 0.9);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLittleCalf(x, y, sc, now){
+  const c = jarWorld.calf;
+  const sleeping = (jarWorld.paused || jarWorld.calfTargetMode === 'sleep') && c.petAnim <= 0 && c.knockAnim <= 0;
+  const walking = Math.abs(c.tu - c.u) > 0.008 || Math.abs(c.tv - c.v) > 0.008;
+  const walkBob = walking ? Math.abs(Math.sin(c.walkPhase)) * 5 : 0;
+  const hopBob = c.hopAnim > 0 ? Math.abs(Math.sin(c.hopAnim * Math.PI * 3)) * 14 : 0;
+  const petSquish = c.petAnim > 0 ? Math.sin(c.petAnim * 14) * 0.06 : 0;
+  const breath = Math.sin(now * (sleeping ? 1.8 : 3.0)) * 0.02;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(22, 34, 18, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 26 - hopBob*0.4, 7.5, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.translate(0, -(walkBob + hopBob));
+  ctx.scale(1 + petSquish + breath, 1 - petSquish - breath);
+
+  // Expressive swishing tail (behind body)
+  ctx.save();
+  const tailSide = -c.facing;
+  const wag = Math.sin(now * (c.petAnim > 0 ? 15 : 4.2)) * 0.32;
+  ctx.translate(tailSide * 21, -13);
+  ctx.rotate(wag);
+  ctx.strokeStyle = '#5c4333';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(tailSide * 10, -4, tailSide * 12, 4);
+  ctx.stroke();
+  ctx.fillStyle = '#694a38';
+  ctx.beginPath();
+  ctx.ellipse(tailSide * 13, 6, 4.2, 3.0, 0.4 * tailSide, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // Little hooves (alternate when trotting)
+  const legSwing = walking ? Math.sin(c.walkPhase) * 4.5 : 0;
+  if(!sleeping){
+    const legs = [[-13, legSwing], [-4, -legSwing], [6, legSwing], [14, -legSwing]];
+    for(const [lx, dy] of legs){
+      ctx.fillStyle = '#fff5e4';
+      ctx.strokeStyle = '#473427';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(lx - 3.6, -7 + Math.min(0, dy), 7.2, 12, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#694a38';
+      ctx.beginPath();
+      ctx.roundRect(lx - 3.6, 1 + Math.min(0, dy), 7.2, 4.5, 2.2);
+      ctx.fill();
+    }
+  }
+
+  // Plump creamy-ivory calf body
+  ctx.fillStyle = '#fff7e8';
+  ctx.strokeStyle = '#473427';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, sleeping ? -9 : -14, 24, sleeping ? 15 : 17.5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cozy cocoa cow spots on body
+  ctx.fillStyle = '#71503c';
+  ctx.beginPath();
+  ctx.ellipse(-9 * c.facing, sleeping ? -12 : -18, 8.5, 6.2, -0.3 * c.facing, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(11 * c.facing, sleeping ? -6 : -10, 6.2, 4.8, 0.4 * c.facing, 0, Math.PI*2);
+  ctx.fill();
+
+  // Big lovable head
+  const headX = c.facing * 6;
+  const headY = sleeping ? -18 : -29;
+  const headTilt = c.petAnim > 0 ? Math.sin(now*10)*0.08 : (jarWorld.mouse.inside ? Math.max(-0.1, Math.min(0.1, (jarWorld.mouse.x - x) * 0.0005)) : 0);
+  ctx.save();
+  ctx.translate(headX, headY);
+  ctx.rotate(headTilt);
+
+  // Floppy ears (twitch playfully!)
+  const earWig = (c.knockAnim > 0 || c.petAnim > 0) ? Math.sin(now * 18) * 0.18 : Math.sin(now * 1.7) * 0.04;
+  [-1, 1].forEach(side => {
+    ctx.save();
+    ctx.translate(side * 16, -6);
+    ctx.rotate(side * (0.42 + earWig));
+    ctx.fillStyle = '#fff5e4';
+    ctx.strokeStyle = '#473427';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(side * 6, 0, 9.5, 5.2, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f4b0a2';
+    ctx.beginPath();
+    ctx.ellipse(side * 6, 0.5, 5.8, 2.7, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Little buttermilk curved horns
+  [-1, 1].forEach(side => {
+    ctx.fillStyle = '#ebd09a';
+    ctx.strokeStyle = '#533b2a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(side * 8, -14);
+    ctx.quadraticCurveTo(side * 14, -22, side * 10, -24);
+    ctx.quadraticCurveTo(side * 5, -20, side * 4.5, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Head shape
+  ctx.fillStyle = '#fff8eb';
+  ctx.strokeStyle = '#473427';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 19.5, 16.5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Forehead cocoa patch
+  ctx.fillStyle = '#71503c';
+  ctx.beginPath();
+  ctx.ellipse(-7 * c.facing, -8, 8, 5.6, -0.35 * c.facing, 0, Math.PI*2);
+  ctx.fill();
+
+  // Soft rosy muzzle
+  ctx.fillStyle = '#fad8cb';
+  ctx.strokeStyle = '#7e5c4c';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(0, 8.2, 13, 8.2, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  // Cute nostrils
+  ctx.fillStyle = '#7e5546';
+  ctx.beginPath();
+  ctx.ellipse(-4.5, 6.8, 1.8, 1.2, -0.2, 0, Math.PI*2);
+  ctx.ellipse(4.5, 6.8, 1.8, 1.2, 0.2, 0, Math.PI*2);
+  ctx.fill();
+  // Mouth
+  ctx.strokeStyle = '#6c493b';
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if(c.knockAnim > 0.3){
+    ctx.arc(0, 11.5, 2.3, 0, Math.PI*2);
+  } else if(c.petAnim > 0){
+    ctx.arc(-2.5, 10.2, 2.8, 0.15, Math.PI - 0.15);
+    ctx.arc(2.5, 10.2, 2.8, 0.15, Math.PI - 0.15);
+  } else {
+    ctx.arc(0, 9.6, 3.4, 0.25, Math.PI - 0.25);
+  }
+  ctx.stroke();
+
+  // Rosy cheek blush
+  ctx.fillStyle = c.petAnim > 0 ? 'rgba(244, 134, 128, 0.52)' : 'rgba(244, 152, 140, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(-12.5, 3.5, 3.8, 2.2, 0, 0, Math.PI*2);
+  ctx.ellipse(12.5, 3.5, 3.8, 2.2, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // EXPRESSIVE EYES (cursor-tracking, blinking, happy arcs, sleeping, surprised!)
+  const lookDx = jarWorld.mouse.inside ? Math.max(-2.2, Math.min(2.2, (jarWorld.mouse.x - x) / 65)) : c.facing * 0.9;
+  const lookDy = jarWorld.mouse.inside ? Math.max(-1.6, Math.min(1.6, (jarWorld.mouse.y - (y - 28*sc)) / 65)) : 0;
+
+  [-7.5, 7.5].forEach(ex => {
+    if(sleeping){
+      ctx.strokeStyle = '#473427';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.arc(ex, -2, 3.6, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    } else if(c.petAnim > 0){
+      ctx.strokeStyle = '#473427';
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(ex, -1, 3.8, Math.PI + 0.3, Math.PI*2 - 0.3);
+      ctx.stroke();
+    } else if(c.blinkDur > 0){
+      ctx.strokeStyle = '#473427';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(ex - 3.5, -2.5);
+      ctx.lineTo(ex + 3.5, -2.5);
+      ctx.stroke();
+    } else {
+      const er = c.knockAnim > 0 ? 4.2 : 3.4;
+      ctx.fillStyle = '#332318';
+      ctx.beginPath();
+      ctx.arc(ex + lookDx, -2.5 + lookDy, er, 0, Math.PI*2);
+      ctx.fill();
+      // Glossy catchlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex + lookDx - 1.1, -3.7 + lookDy, 1.35, 0, Math.PI*2);
+      ctx.fill();
+    }
+  });
+
+  // Surprised '!' pop when glass knocked
+  if(c.knockAnim > 0.35){
+    ctx.fillStyle = '#f5a942';
+    ctx.font = '800 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', 0, -25);
+  }
+  ctx.restore(); // end head
+
+  // Floating Zzz when sleeping
+  if(sleeping){
+    const zf = (now * 0.7) % 1;
+    ctx.save();
+    ctx.globalAlpha = Math.sin(zf * Math.PI);
+    ctx.fillStyle = '#f5e4c2';
+    ctx.font = '700 13px sans-serif';
+    ctx.fillText('z', 20 + zf * 14, -30 - zf * 20);
+    ctx.font = '700 10px sans-serif';
+    ctx.fillText('Z', 14 + zf * 10, -22 - zf * 14);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function updateAndDrawFireflies(g, dt, now){
+  for(const f of FIREFLIES){
+    f.u += f.vx * (dt * 60);
+    f.v += f.vy * (dt * 60);
+    if(f.u < 0.16 || f.u > 0.84) f.vx *= -1;
+    if(f.v < 0.20 || f.v > 0.72) f.vy *= -1;
+    let fx = uToX(g, f.u) + Math.sin(now * 1.1 + f.phase) * 5;
+    let fy = vToY(g, f.v) + Math.cos(now * 0.9 + f.phase) * 4;
+    // Gentle drift away from cursor
+    if(jarWorld.mouse.inside){
+      const d = Math.hypot(fx - jarWorld.mouse.x, fy - jarWorld.mouse.y);
+      if(d < 65 && d > 1){
+        fx += ((fx - jarWorld.mouse.x) / d) * (65 - d) * 0.25;
+        fy += ((fy - jarWorld.mouse.y) / d) * (65 - d) * 0.25;
+      }
+    }
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 2.4 + f.phase));
+    const col = f.warm ? `rgba(255, 224, 146, ${pulse * 0.85})` : `rgba(164, 240, 198, ${pulse * 0.75})`;
+    ctx.save();
+    const gl = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, f.r * 5.2);
+    gl.addColorStop(0, col);
+    gl.addColorStop(1, 'rgba(255, 224, 146, 0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.arc(fx, fy, f.r * 5.2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff9e6';
+    ctx.beginPath();
+    ctx.arc(fx, fy, f.r * 0.75, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawGlassOverlayAndCork(g, now){
+  const {cx, jw, jh, top} = g;
+  const neckW = jw * 0.24;
+  const neckY = top + jh * 0.12;
+
+  // Outer glass stroke & soft specular edge
+  ctx.save();
+  traceBottlePath(ctx, g);
+  ctx.strokeStyle = 'rgba(255, 243, 220, 0.38)';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Left curved glass reflection streak
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.26)';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - jw*0.38, top + jh*0.33);
+  ctx.bezierCurveTo(cx - jw*0.44, top + jh*0.47, cx - jw*0.44, top + jh*0.64, cx - jw*0.39, top + jh*0.76);
+  ctx.stroke();
+
+  // Right delicate rim highlight
+  ctx.strokeStyle = 'rgba(255, 244, 224, 0.18)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx + jw*0.38, top + jh*0.36);
+  ctx.bezierCurveTo(cx + jw*0.43, top + jh*0.50, cx + jw*0.43, top + jh*0.62, cx + jw*0.39, top + jh*0.72);
+  ctx.stroke();
+
+  // Thick glass lip around bottle neck
+  ctx.fillStyle = 'rgba(245, 236, 220, 0.22)';
+  ctx.strokeStyle = 'rgba(255, 245, 228, 0.52)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - neckW*0.58, neckY - 4, neckW*1.16, 12, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Hand-crafted natural cork stopper
+  const corkG = ctx.createLinearGradient(cx - neckW*0.5, top, cx + neckW*0.5, top);
+  corkG.addColorStop(0, '#a6764c');
+  corkG.addColorStop(0.5, '#c69362');
+  corkG.addColorStop(1, '#8d613c');
+  ctx.fillStyle = corkG;
+  ctx.strokeStyle = '#533722';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - neckW*0.48, neckY - 3);
+  ctx.lineTo(cx - neckW*0.53, top + jh*0.03);
+  ctx.quadraticCurveTo(cx, top + jh*0.005, cx + neckW*0.53, top + jh*0.03);
+  ctx.lineTo(cx + neckW*0.48, neckY - 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cork texture dots
+  ctx.fillStyle = 'rgba(72, 46, 26, 0.32)';
+  for(let i = 0; i < 9; i++){
+    ctx.beginPath();
+    ctx.arc(cx + ((i*17)%36) - 18, top + jh*0.055 + ((i*11)%16), 1.3, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Braided twine & dangling kraft tick tag around neck
+  ctx.strokeStyle = '#d4b282';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - neckW*0.52, neckY + 9);
+  ctx.quadraticCurveTo(cx, neckY + 13, cx + neckW*0.52, neckY + 9);
+  ctx.stroke();
+
+  const tagSway = Math.sin(now * 1.4) * 0.08;
+  ctx.save();
+  ctx.translate(cx + neckW*0.48, neckY + 10);
+  ctx.rotate(tagSway);
+  ctx.strokeStyle = '#d4b282';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(8, 16);
+  ctx.stroke();
+  ctx.translate(8, 16);
+  ctx.rotate(-0.12);
+  ctx.fillStyle = '#e7cfa8';
+  ctx.strokeStyle = '#6d5034';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-18, 0, 38, 18, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#4a3320';
+  ctx.font = '700 10px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('#' + (jarWorld.tick || 0), 1, 12.5);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// ==================== POINTER INTERACTION ON THE GLASS JAR ====================
+function getCanvasPos(ev){
+  const r = canvas.getBoundingClientRect();
+  return {x: ev.clientX - r.left, y: ev.clientY - r.top};
+}
+
+function hitTestJar(x, y){
+  const g = jarWorld.geo;
+  if(g.easel && Math.abs(x - g.easel.x) <= g.easel.w*0.72 && Math.abs(y - g.easel.y) <= g.easel.h*0.72){
+    return 'easel';
+  }
+  if(g.dsh && Math.hypot(x - g.dsh.x, y - g.dsh.y) <= g.dsh.r){
+    return 'dsh';
+  }
+  if(Math.hypot(x - g.calfX, y - g.calfY) <= g.calfR){
+    return 'calf';
+  }
+  // Check if inside bottle ellipse approx
+  const nx = (x - g.cx) / (g.jw * 0.50);
+  const ny = (y - g.cy) / (g.jh * 0.46);
+  if(nx*nx + ny*ny <= 1.05) return 'glass';
+  return '';
+}
+
+canvas.addEventListener('mousemove', ev => {
+  const p = getCanvasPos(ev);
+  jarWorld.mouse = {x: p.x, y: p.y, inside: true};
+  const z = hitTestJar(p.x, p.y);
+  jarWorld.hoverZone = z;
+  const tip = document.getElementById('jarTip');
+  if(z === 'calf'){
+    canvas.style.cursor = 'grab';
+    tip.textContent = '🖐️ 点一下摸摸小牛头';
+    tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.style.opacity = '1';
+  } else if(z === 'easel'){
+    canvas.style.cursor = 'pointer';
+    const cnt = ((state && state.lab_files) || []).filter(f => f.kind === 'image').length;
+    tip.textContent = `🖼️ 点开瓶中画廊（${cnt} 张真实作品）`;
+    tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.style.opacity = '1';
+  } else if(z === 'dsh'){
+    canvas.style.cursor = 'pointer';
+    tip.textContent = '🤖 dsh 搭档 · 点看它俩聊天';
+    tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.style.opacity = '1';
+  } else if(z === 'glass'){
+    canvas.style.cursor = 'pointer';
+    tip.style.opacity = '0';
+  } else {
+    canvas.style.cursor = 'default';
+    tip.style.opacity = '0';
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  jarWorld.mouse.inside = false;
+  jarWorld.hoverZone = '';
+  document.getElementById('jarTip').style.opacity = '0';
+});
+
+canvas.addEventListener('click', async ev => {
+  const p = getCanvasPos(ev);
+  const z = hitTestJar(p.x, p.y);
+  if(z === 'easel'){
+    openGallery(jarWorld.easelName || '');
+    return;
+  }
+  if(z === 'dsh'){
+    setJarTab('dsh');
+    showToast('🤖 已切到小牛和 dsh 搭档的悄悄话');
+    return;
+  }
+  if(z === 'calf'){
+    playSound('pet');
+    jarWorld.calf.petAnim = 1.6;
+    jarWorld.calf.hopAnim = 0.65;
+    for(let i = 0; i < 5; i++){
+      jarWorld.hearts.push({
+        x: jarWorld.geo.calfX + (Math.random()-0.5)*36,
+        y: jarWorld.geo.calfY - 26,
+        vx: (Math.random()-0.5)*26,
+        vy: -30 - Math.random()*24,
+        alpha: 1,
+        char: i % 2 === 0 ? '💛' : '✨',
+        size: 14 + (i % 2) * 3,
+      });
+    }
+    if(!isOwner()){
+      showToast('👀 围观模式：隔着玻璃云摸了摸小牛（点右上角「屋主登录」可真实传达给它）');
+      return;
+    }
+    showToast('🖐️ 摸了摸小牛的头，它开心得眯起了眼睛（已真实传达给它）');
+    try {
+      const r = await api('/api/interact', {kind: 'pet'});
+      if(r && r.affection != null) document.getElementById('jarLoveBadge').textContent = `💛 亲密度 ${r.affection}`;
+    } catch(e){}
+    return;
+  }
+  if(z === 'glass'){
+    playSound('knock');
+    jarWorld.ripples.push({x: p.x, y: p.y, r: 8, alpha: 1});
+    jarWorld.calf.knockAnim = 1.8;
+    if(!isOwner()){
+      showToast('👀 围观模式：轻轻敲了下玻璃（不会打扰真小牛；点右上角「屋主登录」解锁真实互动）');
+      return;
+    }
+    showToast('👆 轻轻敲了敲玻璃，小牛竖起耳朵跑过来看看你！');
+    try {
+      const r = await api('/api/interact', {kind: 'knock'});
+      if(r && r.affection != null) document.getElementById('jarLoveBadge').textContent = `💛 亲密度 ${r.affection}`;
+    } catch(e){}
+  }
+});
+
+// Animation loop
+let lastFrameTs = performance.now();
+function loopAnim(ts){
+  const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
+  if(viewMode === 'terrarium'){
+    drawTerrarium(dt, ts / 1000);
+  }
+  requestAnimationFrame(loopAnim);
+}
+
+async function refresh(){
+  try {
+    state = await api('/api/state');
+    if(state && state.server_ts){
+      serverClockOffset = state.server_ts - (Date.now() / 1000);
+    }
+    render();
+  } catch(e){}
+}
+
+applyTodClass();
+resizeCanvas();
+requestAnimationFrame(loopAnim);
+refresh();
+setInterval(refresh, 2500);
+setInterval(updateLivePrairieClocks, 1000);
+</script>
+</body>
+</html>

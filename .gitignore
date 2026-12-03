@@ -1,0 +1,33 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+run/
+state/
+checkpoints/
+data/
+eval/
+playground/
+runtime/
+arena/
+home/
+world/
+
+# Python / ML artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.log
+*.jsonl
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
