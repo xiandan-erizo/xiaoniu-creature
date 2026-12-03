@@ -162,6 +162,7 @@ def eval_all_smoke(model, tok, fg_probes, fg_d10, ref_ppl):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--parent", type=Path, default=PARENT_CKPT, help="Parent checkpoint path (default: checkpoints/v4_9b)")
     ap.add_argument("--activate", action="store_true", help="Atomically activate v4_1_alive if gates pass")
     args = ap.parse_args()
 
@@ -169,6 +170,13 @@ def main():
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     t0 = time.time()
+
+    parent_ckpt = args.parent.expanduser()
+    if not parent_ckpt.is_dir():
+        raise FileNotFoundError(
+            f"Parent checkpoint not found: {parent_ckpt}. "
+            "Train checkpoints/v4_9b via 'python -m v31.train_v4_9b' first, or pass --parent /path/to/checkpoint."
+        )
 
     (ROOT / "run").mkdir(mode=0o700, parents=True, exist_ok=True)
     if not (EVAL_DIR / "fast_gate_50.jsonl").is_file() or not (EVAL_DIR / "eval_suite_200.jsonl").is_file():
@@ -178,10 +186,10 @@ def main():
     try:
         dtype = preferred_dtype("cuda")
         use_scaler = (dtype == torch.float16)
-        ref_path = resolve_reference_model(PARENT_CKPT, ROOT / "checkpoints/cpt")
+        ref_path = resolve_reference_model(parent_ckpt, ROOT / "checkpoints/cpt")
 
-        log("loading_parent", parent=str(PARENT_CKPT), dtype=str(dtype))
-        model, tok, lora_meta = load_for_lora_training(PARENT_CKPT)
+        log("loading_parent", parent=str(parent_ckpt), dtype=str(dtype))
+        model, tok, lora_meta = load_for_lora_training(parent_ckpt)
         tok.padding_side = "left"
         pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
         tok.pad_token_id = pad_id
@@ -208,6 +216,8 @@ def main():
         act_items, rep_items, user_enc, counts = build_v41_dataset(tok, seed=4191)
         dpo_pairs = build_v41_dpo_pairs(tok, seed=4192, limit=96)
         batches = make_interleaved_batches(act_items, rep_items, seed=4191, max_tokens=1024, max_bs=1)
+        if not batches:
+            raise RuntimeError("No training batches found. Run 'python -m v31.build_alive_data' first.")
         accum = 8
         total_steps = max(1, math.ceil(len(batches) / accum))
         log("dataset_ready", counts=counts, dpo_pairs=len(dpo_pairs), batches=len(batches), total_steps=total_steps)
@@ -348,7 +358,7 @@ def main():
 
         save_meta = dict(
             version="v4_1_alive",
-            parent="v4_9b",
+            parent=parent_ckpt.resolve().name,
             baseline_alive_smoke=base_alv["passed"],
             selected_stage=best_meta["stage"],
             fast_gate=best_meta["fg"],

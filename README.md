@@ -94,30 +94,48 @@ flowchart LR
 
 ### 1. 环境准备
 
+> **运行环境要求**：推荐 Linux `x86_64` + 单张 32GB+ NVIDIA CUDA GPU（如 Tesla V100 32GB / RTX PRO 6000）；隔离 Python 执行器依赖 Linux Landlock ABI 3 与 `libseccomp`。
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# 按需填写 BASE_MODEL_PATH 与 DEEPSEEK_API_KEY
+# 按需填写本地 BASE_MODEL_PATH（已下载的 Qwen3.5-9B-Base 目录）与 DEEPSEEK_API_KEY
 ```
 
-### 2. 生成冻结评测基准集与初始目录
+### 2. 生成冻结评测基准集与准备权重
 
 本仓库不含预生成的 `eval/v3.1/*.jsonl`，首次评测、训练或触发自我进化前请运行 `--freeze` 生成确定性 50 题快速体检集与 200 题抗退化基准集（`self_evolve.py` / `benchmark.py` 也会在缺失时自动补生）：
 
 ```bash
 python -m v31.benchmark --freeze
 mkdir -p checkpoints state run playground/dsh_lab
+```
+
+- **已有训练好的检查点**：直接软链到 `checkpoints/active` 即可启动控制台：
+
+```bash
 ln -sfn /path/to/your_checkpoint checkpoints/active
 ```
 
-- 下载基础模型（默认 `Qwen/Qwen3.5-9B-Base`，通过 `BASE_MODEL_PATH` 指向本地目录）；
-- （可选）若要从零生成合成训练数据并训练 `v4_1_alive`：
+- **从零训练 `v4_9b` → `v4_1_alive`（可选）**：
+  1. 先将基础模型（如 `Qwen/Qwen3.5-9B-Base`）下载到本地目录，并在 `.env` 中设置 `BASE_MODEL_PATH=/path/to/Qwen3.5-9B-Base`（训练与自进化阶段默认强制离线加载）；
+  2. 生成合成训练数据（`build_alive_data` 纯本地无 API 依赖；其余 4 个采集脚本需在 `.env` 配置 `TEACHER_*`）：
 
 ```bash
+python -m v31.collect
+python -m v31.collect_v311
+python -m v31.collect_v312_desire
+python -m v31.collect_v313_dsh
 python -m v31.build_alive_data
-python -m v31.train_v41_alive
+```
+
+  3. 依次训练基础 9B LoRA 大脑与 v4.1 欲望/自我认知/求生大脑（`--activate` 会在全项门禁通过后自动更新 `checkpoints/active`）：
+
+```bash
+python -m v31.train_v4_9b
+python -m v31.train_v41_alive --activate
 ```
 
 ### 3. 启动生态瓶控制台

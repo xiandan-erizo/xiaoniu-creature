@@ -42,7 +42,30 @@ from .train_v313_dsh import eval_dsh_smoke
 from .wise_v311 import eval_fast_gate, score_summary, stop_console
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE_9B = Path(os.environ.get("BASE_MODEL_PATH", "Qwen/Qwen3.5-9B-Base"))
+
+
+def _resolve_base_model_path(override: str | None = None) -> Path:
+    if override and override.strip():
+        return Path(override.strip()).expanduser()
+    val = os.environ.get("BASE_MODEL_PATH", "").strip()
+    if not val:
+        env_p = ROOT / ".env"
+        if env_p.is_file():
+            try:
+                for line in env_p.read_text(encoding="utf-8", errors="replace").splitlines():
+                    s = line.strip()
+                    if not s or s.startswith("#"):
+                        continue
+                    k, eq, v = s.removeprefix("export ").partition("=")
+                    if eq and k.strip() == "BASE_MODEL_PATH":
+                        val = v.strip().strip('"').strip("'")
+                        break
+            except OSError:
+                pass
+    return Path(val or "Qwen/Qwen3.5-9B-Base").expanduser()
+
+
+BASE_9B = _resolve_base_model_path()
 OUT_CKPT = ROOT / "checkpoints/v4_9b"
 OUT_JSON = EVAL_DIR / "v4_9b_200.json"
 PY = sys.executable
@@ -169,6 +192,7 @@ def eval_snapshot(model, tok, fg_probes, fg_d10, ref_ppl):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--base-model", default=None, help="Local directory of base Qwen3.5 model (overrides BASE_MODEL_PATH)")
     ap.add_argument("--smoke-only", action="store_true", help="Only run 5s FP16+LoRA VRAM & stability test")
     ap.add_argument("--skip-dpo", action="store_true", help="Skip Stage 2 DPO")
     args = ap.parse_args()
@@ -178,13 +202,17 @@ def main():
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
-    if not BASE_9B.is_dir():
-        raise FileNotFoundError(f"Base model not found: {BASE_9B}")
+    base_path = _resolve_base_model_path(args.base_model)
+    if not base_path.is_dir():
+        raise FileNotFoundError(
+            f"Base model local directory not found: {base_path}. "
+            "Download Qwen/Qwen3.5-9B-Base locally and set BASE_MODEL_PATH in .env (or pass --base-model)."
+        )
 
     t0 = time.time()
     dtype = preferred_dtype("cuda")
     use_scaler = (dtype == torch.float16)
-    log("v4_9b_start", base=str(BASE_9B), dtype=str(dtype), smoke_only=args.smoke_only)
+    log("v4_9b_start", base=str(base_path), dtype=str(dtype), smoke_only=args.smoke_only)
 
     (ROOT / "run").mkdir(mode=0o700, parents=True, exist_ok=True)
     if not (EVAL_DIR / "fast_gate_50.jsonl").is_file() or not (EVAL_DIR / "eval_suite_200.jsonl").is_file():
@@ -195,7 +223,7 @@ def main():
 
     try:
         torch.cuda.reset_peak_memory_stats()
-        model, tok, lora_meta = load_for_lora_training(BASE_9B, lora_r=16, lora_alpha=32, lora_dropout=0.05)
+        model, tok, lora_meta = load_for_lora_training(base_path, lora_r=16, lora_alpha=32, lora_dropout=0.05)
         pad_id = tok.pad_token_id
         trainable = [p for p in model.parameters() if p.requires_grad]
         n_train = sum(p.numel() for p in trainable)
@@ -264,6 +292,8 @@ def main():
         # Build datasets
         act_items, rep_items, user_enc, counts = build_v4_sft_dataset(tok, seed=4091)
         batches = make_interleaved_batches(act_items, rep_items, seed=4091, max_tokens=1024, max_bs=2)
+        if not batches:
+            raise RuntimeError("No training batches found under data/v3.1/. Run v31.collect* scripts first.")
         accum = 4
         total_steps = max(1, math.ceil(len(batches) / accum))
         log("v4_9b_sft_data", batches=len(batches), total_steps=total_steps, **counts)
@@ -455,7 +485,7 @@ def main():
             [
                 PY, "-E", "-u", "-m", "v31.benchmark",
                 "--checkpoint", str(OUT_CKPT),
-                "--reference", str(BASE_9B),
+                "--reference", str(base_path),
                 "--output", str(OUT_JSON),
                 "--batch-size", "8",
             ],
