@@ -49,6 +49,8 @@ flowchart LR
 
 ```text
 .
+├── world.py                   # 极简 `<mind>` + 动作标签编解码器（parse / format_action）
+├── teacher.py                 # 通用 OpenAI 兼容异步 Teacher 客户端（供数据采集脚本使用）
 ├── v3/
 │   ├── drives.py              # 双尺度好奇心 / 无聊 / 表达驱力
 │   ├── memory.py              # 四层记忆存储与原子写入
@@ -67,9 +69,13 @@ flowchart LR
 │   ├── dsh_bridge.py          # 搭档 dsh / 只读导师 / 记忆压缩 / 睡眠海马体桥接
 │   ├── model_loader.py        # Qwen3.5 9B LoRA/全参统一加载与保存（自动适配 FP16/BF16）
 │   ├── self_evolve.py         # 端到端海马体 LoRA 自我进化与 WiSE-FT 回滚门禁
-│   ├── benchmark.py           # 十维 200 题抗退化评测引擎
+│   ├── benchmark.py           # 十维 200 题抗退化评测引擎（支持 --freeze 一键生成基准集）
 │   ├── alive_eval.py          # 欲望、自我认知与生存压力 10 题冒烟评测
 │   ├── build_alive_data.py    # 欲望/自省/求生 SFT+DPO 合成数据构建与严格校验
+│   ├── collect.py             # v3.1 四象限核心纪律与双向 DPO 数据采集脚本
+│   ├── collect_v311.py        # v3.1.1 目标自发提出与主动分享数据采集脚本
+│   ├── collect_v312_desire.py # v3.1.2 内在欲望与探索数据采集脚本
+│   ├── collect_v313_dsh.py    # v3.1.3 dsh 搭档协作与自主进化数据采集脚本
 │   ├── train_v4_9b.py         # Qwen3.5-9B LoRA 初始训练脚本
 │   ├── train_v41_alive.py     # v4.1 欲望与自我认知 LoRA 训练脚本
 │   ├── train_v312_desire.py   # 欲望探针与训练辅助工具
@@ -96,17 +102,18 @@ cp .env.example .env
 # 按需填写 BASE_MODEL_PATH 与 DEEPSEEK_API_KEY
 ```
 
-### 2. 准备模型权重与初始目录
+### 2. 生成冻结评测基准集与初始目录
 
-- 下载基础模型（默认 `Qwen/Qwen3.5-9B-Base`，通过 `BASE_MODEL_PATH` 指向本地目录）；
-- 准备好训练好的 LoRA 检查点并软链至 `checkpoints/active`：
+本仓库不含预生成的 `eval/v3.1/*.jsonl`，首次评测、训练或触发自我进化前请运行 `--freeze` 生成确定性 50 题快速体检集与 200 题抗退化基准集（`self_evolve.py` / `benchmark.py` 也会在缺失时自动补生）：
 
 ```bash
+python -m v31.benchmark --freeze
 mkdir -p checkpoints state run playground/dsh_lab
 ln -sfn /path/to/your_checkpoint checkpoints/active
 ```
 
-- （可选）若要从零构建欲望与自我认知微调数据并训练 `v4_1_alive`：
+- 下载基础模型（默认 `Qwen/Qwen3.5-9B-Base`，通过 `BASE_MODEL_PATH` 指向本地目录）；
+- （可选）若要从零生成合成训练数据并训练 `v4_1_alive`：
 
 ```bash
 python -m v31.build_alive_data
@@ -118,6 +125,15 @@ python -m v31.train_v41_alive
 ```bash
 uvicorn v31.console_v31:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
+
+### 4. 可选：`dsh` 搭档运行时配置
+
+`v31/dsh_bridge.py` 支持接入独立的 DeepSeek Harness (`dsh`) CLI 作为小牛的实验搭档、只读导师与睡眠海马体蒸馏器，默认按以下路径探测：
+- `runtime/node/bin/node`（Node.js 运行时）
+- `runtime/dsh/node_modules/.bin/dsh`（`dsh` CLI）
+- `runtime/dsh_venv/bin`（可选隔离 Python 数据科学环境，如 `numpy` / `pandas` / `matplotlib`）
+
+**不安装 `dsh` 也可以直接运行生态瓶**：系统会自动优雅降级，保留联网搜索/百科/本地 Python 工具与可选的 HTTP Teacher 兜底（`.env` 中配置 `TEACHER_*`）。
 
 首次启动会自动在 `run/web-password` 生成随机屋主密码（权限 `0600`）：
 - **公网/访客**：可直接围观生态瓶、聊天记录、画廊作品与实时监控；

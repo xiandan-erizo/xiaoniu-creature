@@ -103,6 +103,7 @@ def rules(r, raw):
 
 
 def freeze():
+    DIR.mkdir(parents=True, exist_ok=True)
     for name, n, offset in [('fast_gate_50.jsonl', 5, 1), ('eval_suite_200.jsonl', 20, 0)]:
         p = DIR / name
         if not p.exists():
@@ -202,6 +203,8 @@ def _get_cached_ref_ppl(ref: Path, probe_sha: str, texts: list[str], device: str
 def evaluate(ck, ref, device='cuda', name='eval_suite_200.jsonl', batch_size=16):
     from .model_loader import is_lora_ckpt, resolve_reference_model
     p = DIR / name
+    if not p.exists():
+        freeze()
     probe_sha = hashlib.sha256(p.read_bytes()).hexdigest()
     data = [json.loads(x) for x in p.read_text().splitlines()]
     texts = [r['text'] for r in data if r['dim'] == 10]

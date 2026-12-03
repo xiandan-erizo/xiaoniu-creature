@@ -134,6 +134,7 @@ class CreatureAgent:
                     except OSError:
                         pass
         self.pg = Playground(self.play_dir)
+        self.state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.memory = Memory(self.state_dir)
         self.drives = Drives()
         self.desires = DesireState.load(self.state_dir) if agent_id == "main" else DesireState()
@@ -1580,6 +1581,7 @@ class EngineV31:
     async def loop(self):
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.gpu_lock_file = (RUN / "gpu.lock").open("a")
         while True:
             if ACTIVE.exists():
@@ -1829,6 +1831,7 @@ def _latest_eval_log() -> Path | None:
 
 
 def _get_owner_password() -> str:
+    RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
     pw_file = RUN / "web-password"
     if not pw_file.exists():
         pw_file.write_text(secrets.token_urlsafe(24) + NL, encoding="utf-8")

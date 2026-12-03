@@ -25,7 +25,7 @@ import torch
 import torch.nn.functional as F
 
 from .alive_eval import eval_alive_smoke
-from .benchmark import DIR as EVAL_DIR
+from .benchmark import DIR as EVAL_DIR, freeze as freeze_benchmark
 from .model_loader import (
     get_adapter_state_cpu,
     load_adapter_state,
@@ -170,6 +170,9 @@ def main():
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     t0 = time.time()
 
+    (ROOT / "run").mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not (EVAL_DIR / "fast_gate_50.jsonl").is_file() or not (EVAL_DIR / "eval_suite_200.jsonl").is_file():
+        freeze_benchmark()
     lock_f = (ROOT / "run/gpu.lock").open("a")
     fcntl.flock(lock_f, fcntl.LOCK_EX)
     try:
@@ -295,18 +298,20 @@ def main():
                 dpo_opt.zero_grad(set_to_none=True)
                 for mb in range(4):
                     k = ((st - 1) * 4 + mb) % len(dpo_pairs)
-                    anc_b = [rep_items[(st * 4 + mb) % len(rep_items)]] if mb < 2 else [user_enc[(st * 4 + mb) % len(user_enc)]]
-                    ai, am, al = pad_batch(anc_b, pad_id)
-                    with torch.amp.autocast("cuda", dtype=dtype):
-                        aout = model(input_ids=ai, attention_mask=am, use_cache=False)
-                        anc_loss = F.cross_entropy(
-                            aout.logits[:, :-1, :].contiguous().view(-1, aout.logits.size(-1)),
-                            al[:, 1:].contiguous().view(-1),
-                            ignore_index=-100,
-                        )
-                        anc_term = (0.7 * 0.75 * anc_loss) / 4.0
-                    scaler.scale(anc_term).backward()
-                    del aout, anc_loss, anc_term, ai, am, al
+                    anc_pool = rep_items if (mb < 2 and rep_items) else (user_enc or rep_items or act_items)
+                    if anc_pool:
+                        anc_b = [anc_pool[(st * 4 + mb) % len(anc_pool)]]
+                        ai, am, al = pad_batch(anc_b, pad_id)
+                        with torch.amp.autocast("cuda", dtype=dtype):
+                            aout = model(input_ids=ai, attention_mask=am, use_cache=False)
+                            anc_loss = F.cross_entropy(
+                                aout.logits[:, :-1, :].contiguous().view(-1, aout.logits.size(-1)),
+                                al[:, 1:].contiguous().view(-1),
+                                ignore_index=-100,
+                            )
+                            anc_term = (0.7 * 0.75 * anc_loss) / 4.0
+                        scaler.scale(anc_term).backward()
+                        del aout, anc_loss, anc_term, ai, am, al
 
                     ic, mc, lc = pad_batch([dpo_pairs[k][0]], pad_id)
                     ir, mr, lr_ = pad_batch([dpo_pairs[k][1]], pad_id)

@@ -68,6 +68,10 @@ def encode_pair(tok, prompt: str, completion: str, max_len: int = 1024):
 def load_lm_replay(tok, n_mem: int = 520, n_code: int = 100, seed: int = 3121):
     rng = random.Random(seed)
     mem_dir = ROOT / "world" / "memories"
+    if not mem_dir.is_dir():
+        mem_dir = ROOT / "playground" / "docs"
+    if not mem_dir.is_dir():
+        return [], 0, 0
     files = sorted(
         p for p in mem_dir.rglob("*.md")
         if p.is_file() and not p.name.startswith(".") and not p.is_symlink()

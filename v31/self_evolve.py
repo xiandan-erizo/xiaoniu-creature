@@ -43,7 +43,7 @@ from transformers import AutoTokenizer, Qwen3_5ForConditionalGeneration
 def format_action(a):
     return f"<mind>{a[0]}</mind><{a[1]}>{a[2]}</{a[1]}>"
 from .alive_eval import eval_alive_smoke
-from .benchmark import DIR as EVAL_DIR
+from .benchmark import DIR as EVAL_DIR, freeze as freeze_benchmark
 from .dsh_bridge import distill_evolution_with_dsh, read_dsh_chat
 from .fixtures import frame
 from .model_loader import (
@@ -423,7 +423,11 @@ def build_anchor_dataset(tok, seed: int):
     counts["lm_mem"] = n_mem
     counts["lm_code"] = n_code
 
-    u_all = [json.loads(l) for l in (ROOT / "data/v3/user_side_v3.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    u_path = ROOT / "data/v3/user_side_v3.jsonl"
+    if u_path.is_file():
+        u_all = [json.loads(l) for l in u_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    else:
+        u_all = []
     u_tr = [r for r in u_all if r.get("split") != "val"]
     rng.shuffle(u_tr)
     user_enc = [e for r in u_tr[:64] if (e := encode_pair(tok, r["prompt"], r["completion"], max_len=768)) is not None]
@@ -473,6 +477,11 @@ def main():
     cpt_path = ROOT / "checkpoints/cpt"
     cand_path = ROOT / "checkpoints" / gen_name
     state_dir = ROOT / "state"
+
+    (ROOT / "run").mkdir(mode=0o700, parents=True, exist_ok=True)
+    state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not (EVAL_DIR / "fast_gate_50.jsonl").is_file() or not (EVAL_DIR / "eval_suite_200.jsonl").is_file():
+        freeze_benchmark()
 
     set_status("acquiring_gpu", f"准备启动第 {gen_num} 代海马体自我进化（基于 {parent_name}）", generation=gen_num, intent=args.intent)
     lock_f = (ROOT / "run/gpu.lock").open("a")
@@ -541,6 +550,8 @@ def main():
         else:
             batches = make_interleaved_batches(all_act, all_rep, seed=seed, max_tokens=2200, max_bs=6)
             accum = 4
+        if not batches:
+            raise RuntimeError("No training batches harvested (need lived episodes or anchor datasets under data/)")
         total_steps = max(1, math.ceil(len(batches) / accum))
 
         fg_rows = [json.loads(l) for l in (EVAL_DIR / "fast_gate_50.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -709,18 +720,20 @@ def main():
                     dpo_l_vals = []
                     for mb in range(4):
                         k = ((st - 1) * 4 + mb) % len(dpo_pairs)
-                        anc_b = [all_rep[(st * 4 + mb) % len(all_rep)]] if mb < 2 else [user_enc[(st * 4 + mb) % len(user_enc)]]
-                        ai, am, al = pad_batch(anc_b, pad_id)
-                        with torch.amp.autocast("cuda", dtype=dtype):
-                            aout = model(input_ids=ai, attention_mask=am, use_cache=False)
-                            anc_loss = F.cross_entropy(
-                                aout.logits[:, :-1, :].contiguous().view(-1, aout.logits.size(-1)),
-                                al[:, 1:].contiguous().view(-1),
-                                ignore_index=-100,
-                            )
-                            anc_term = (0.7 * 0.75 * anc_loss) / 4.0
-                        scaler.scale(anc_term).backward()
-                        del aout, anc_loss, anc_term, ai, am, al
+                        anc_pool = all_rep if (mb < 2 and all_rep) else (user_enc or all_rep or all_act)
+                        if anc_pool:
+                            anc_b = [anc_pool[(st * 4 + mb) % len(anc_pool)]]
+                            ai, am, al = pad_batch(anc_b, pad_id)
+                            with torch.amp.autocast("cuda", dtype=dtype):
+                                aout = model(input_ids=ai, attention_mask=am, use_cache=False)
+                                anc_loss = F.cross_entropy(
+                                    aout.logits[:, :-1, :].contiguous().view(-1, aout.logits.size(-1)),
+                                    al[:, 1:].contiguous().view(-1),
+                                    ignore_index=-100,
+                                )
+                                anc_term = (0.7 * 0.75 * anc_loss) / 4.0
+                            scaler.scale(anc_term).backward()
+                            del aout, anc_loss, anc_term, ai, am, al
 
                         ic, mc, lc = pad_batch([dpo_pairs[k][0]], pad_id)
                         ir, mr, lr_ = pad_batch([dpo_pairs[k][1]], pad_id)
